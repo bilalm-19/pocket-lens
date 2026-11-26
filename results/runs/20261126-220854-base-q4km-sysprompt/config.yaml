@@ -1,0 +1,24 @@
+name: base-q4km-sysprompt
+system: base+prompt
+endpoint: http://localhost:8099/v1
+model: qwen3.5-4b
+temperature: 0.0
+seed: 0
+max_tokens: 1024
+timeout_s: 300
+extra_body:
+  chat_template_kwargs:
+    enable_thinking: false
+system_prompts:
+  python: You are a coding assistant. Reply with a complete, runnable Python script
+    in a single ```python code block and no other prose. Write top-level code, not
+    functions, unless the task explicitly asks for a function. Read any input files
+    the task names (they are in the working directory) and assign the final answer
+    to exactly the variable name(s) the task specifies; do not just print it. Do not
+    assume variables already exist.
+  sql: You are a coding assistant. Reply with SQLite SQL only, in a single ```sql
+    code block and no other prose. Return exactly the columns requested, in the order
+    requested, using the names the task gives.
+  shell: You are a coding assistant. Reply with a bash script (not Python) in a single
+    ```bash code block and no other prose. Read input files from the working directory,
+    write requested output files there, and print only what the task asks for.

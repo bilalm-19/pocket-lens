@@ -1,0 +1,125 @@
+{
+  "meta": {
+    "run_id": "20261126-220854-base-q4km-sysprompt",
+    "name": "base-q4km-sysprompt",
+    "system": "base+prompt",
+    "split": "test",
+    "domain": null,
+    "n_tasks": 81,
+    "dataset_hash": "cdfff237e564caca",
+    "git": "bf7a792+dirty",
+    "endpoint": "http://localhost:8099/v1",
+    "model": "qwen3.5-4b",
+    "server": {
+      "model_path": "/home/bilal/models/qwen3.5-4b-Q4_K_M.gguf",
+      "build_info": "b1-07ba74b"
+    },
+    "versions": {
+      "python": "3.12.3",
+      "pandas": "3.1.1",
+      "numpy": "2.5.4",
+      "sklearn": "1.9.1",
+      "matplotlib": "3.11.2"
+    },
+    "started": "2026-11-26T22:08:55",
+    "finished": "2026-11-26T22:13:41"
+  },
+  "summary": {
+    "quality": {
+      "data-science": {
+        "n": 25,
+        "passed": 12,
+        "pass_at_1": 0.48,
+        "ci95": [
+          0.3003,
+          0.665
+        ],
+        "failures": {
+          "crash": 6,
+          "logic_error": 4,
+          "wrong_api": 3
+        }
+      },
+      "regression": {
+        "n": 6,
+        "passed": 3,
+        "pass_at_1": 0.5,
+        "ci95": [
+          0.1876,
+          0.8124
+        ],
+        "failures": {
+          "logic_error": 1,
+          "crash": 2
+        }
+      },
+      "shell": {
+        "n": 25,
+        "passed": 12,
+        "pass_at_1": 0.48,
+        "ci95": [
+          0.3003,
+          0.665
+        ],
+        "failures": {
+          "logic_error": 10,
+          "format_error": 2,
+          "crash": 1
+        }
+      },
+      "sql": {
+        "n": 25,
+        "passed": 14,
+        "pass_at_1": 0.56,
+        "ci95": [
+          0.3707,
+          0.7333
+        ],
+        "failures": {
+          "logic_error": 8,
+          "crash": 1,
+          "wrong_api": 2
+        }
+      },
+      "overall": {
+        "n": 81,
+        "passed": 41,
+        "pass_at_1": 0.5061728395061729,
+        "ci95": [
+          0.3995,
+          0.6123
+        ],
+        "failures": {
+          "crash": 10,
+          "logic_error": 23,
+          "wrong_api": 5,
+          "format_error": 2
+        }
+      }
+    },
+    "latency": {
+      "total_s": {
+        "median": 2.5639,
+        "p95": 8.4274,
+        "n": 81
+      },
+      "ttft_s": {
+        "median": 0.2989,
+        "p95": 1.624,
+        "n": 81
+      },
+      "router_ms": {
+        "median": null,
+        "p95": null,
+        "n": 0
+      },
+      "gen_tok_s": {
+        "median": 74.03,
+        "p95": 79.32,
+        "n": 81
+      },
+      "first_request_total_s": 1.8303,
+      "request_errors": 0
+    }
+  }
+}
