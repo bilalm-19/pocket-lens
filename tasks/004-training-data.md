@@ -6,6 +6,10 @@
 ## Goal
 A few hundred to a few thousand clean, deduped, executable-verified examples.
 
+## Design
+Per-domain sets (`data-science`, `sql`, `shell`, `web`) drawn from one pool; the `mixed` set is the union of the same
+examples, so the mixed adapter and the lenses see the same total data.
+
 ## Steps
 - [ ] Inventory sources: user's own past code, open DS code datasets, generated examples (kept only if they pass execution)
 - [ ] Record each source's license in `docs/DATA_SOURCES.md`

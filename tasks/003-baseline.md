@@ -1,21 +1,21 @@
-# 003: Candidate base models + baseline
+# 003: Small candidate bases + baseline
 
 **Status:** todo
 **Phase:** 1, 3
 
 ## Goal
-Pick the base model using our own eval, and record the baseline everything else is compared to.
+Pick the small base model using our own eval, and record the baseline all other systems are compared to.
 
 ## Steps
-- [ ] Verify current candidates (check what is current; do not trust the planning list blindly): one ~3-4B, one ~7-9B, one small coder
-- [ ] Prefer permissive licenses (Apache 2.0 / MIT)
-- [ ] Run each through the harness (same prompts, same sampling settings, fixed seed)
-- [ ] Record per-category table + failure breakdown + tok/s + VRAM for each
-- [ ] Choose base; log the reasoning in `docs/DECISIONS.md`
+- [ ] Verify what is current in the ~1.5-4B range; shortlist 2-3, including at least one coder model
+- [ ] Prefer permissive licenses (Apache 2.0 / MIT); check the base has a LoRA-friendly path in Unsloth and llama.cpp
+- [ ] Run each through the harness (same prompts, sampling, seed, quantization)
+- [ ] Record per-domain table, failure breakdown, latency, tok/s, VRAM
+- [ ] Choose base; log reasoning in `docs/DECISIONS.md`
 
 ## Done when
-- [ ] Baseline row for each candidate in `results/SCOREBOARD.md`
-- [ ] `results/PHASE_3.md` written; chosen base's baseline is marked as THE baseline
+- [ ] Baseline row per candidate in `results/SCOREBOARD.md`; the chosen base's row marked as THE baseline
+- [ ] `results/PHASE_3.md` written
 
 ## Needs user approval
 Each model download > 2 GB.
