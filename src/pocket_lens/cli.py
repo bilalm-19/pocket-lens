@@ -46,6 +46,14 @@ def cmd_dedupe(a) -> int:
     return 0
 
 
+def cmd_ingest(a) -> int:
+    from . import ingest
+
+    s = ingest.verify_file(a.src, a.dst, a.report)
+    print(f"parsed {s['parsed']} (undecodable {s['undecodable']}), kept {s['kept']}, dropped {s['dropped']} (report: {a.report})")
+    return 0
+
+
 def cmd_hash(a) -> int:
     print(dataset_hash(a.tasks))
     return 0
@@ -85,6 +93,12 @@ def main(argv=None) -> int:
     d.add_argument("--report", required=True)
     d.add_argument("--tasks", default="evals/tasks")
     d.set_defaults(fn=cmd_dedupe)
+
+    g = sub.add_parser("ingest", help="repair, parse and execution-verify a pasted training batch")
+    g.add_argument("src")
+    g.add_argument("dst")
+    g.add_argument("--report", required=True)
+    g.set_defaults(fn=cmd_ingest)
 
     a = p.parse_args(argv)
     return a.fn(a)

@@ -30,6 +30,16 @@ Output format: JSON Lines, one object per line, no markdown fence around the who
  "difficulty": "{{DIFFICULTY}}", "prompt": "<the user request>", "response": "<the ```python block as a string>"}
 ```
 
+## Lesson from batches A and B (first run)
+ChatGPT's requests named input files (e.g. "from staff.csv") but its replies built a DataFrame inline instead of reading
+the file. That teaches the model to ignore the file it is given, the opposite of what the eval rewards. Fix, added to
+the prompt for any batch whose requests name a file: *"If a request names an input file, the reply MUST read it
+(pd.read_csv / np.loadtxt) and the object must include a `files` field: {\"staff.csv\": \"<full CSV text, 6-12 rows>\"}.
+Never build the data inline for a file the request names. If no file is named, create data inline."* Also: when the
+request names no variable, the request itself must say what to call the result.
+
 ## After pasting the output back
+Paste the reply into a `.txt` file, not through a chat UI that escapes it: `pocket-lens ingest` repairs common
+markdown escaping, but a plain-text save is safest.
 Save the file, then run (Claude will do this): execution-verify in the sandbox on the pinned library versions,
 `pocket-lens dedupe` against the eval, then add to the pool. Examples that crash or leak are dropped, not fixed.
