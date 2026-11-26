@@ -14,12 +14,21 @@ import re
 from .extract import extract_code
 from .sandbox import run_bash, run_python
 
-_MD_ESCAPE = re.compile(r"(?<!\\)\\([`*._\[\]#~<>-])")
+# A backslash before ASCII punctuation is not a valid JSON escape (those are only \" \\ \/), so it is chat-UI
+# markdown escaping and is safe to drop: \` \* \. \_ \: \$ \{ \} \~ ...
+_MD_ESCAPE = re.compile(r"(?<!\\)\\([!#$%&'()*+,.:;<=>?@\[\]^_`{|}~-])")
+# After decoding, a printf/echo format like '%s\n' sometimes arrives as backslash + real newline right before the
+# closing quote. Restore the two characters \n. A wrong guess is caught later: examples are verified by execution.
+_BROKEN_NL = re.compile(r"\\\n(?=['\"])")
 
 
 def repair(text: str) -> str:
     text = text.replace('\\\\"', '\\"')  # \\"  ->  \"   (doubled escape before a quote)
     return _MD_ESCAPE.sub(r"\1", text)
+
+
+def repair_response(resp: str) -> str:
+    return _BROKEN_NL.sub(r"\\n", resp)
 
 
 def parse_batch(text: str) -> tuple[list[dict], int]:
@@ -37,6 +46,9 @@ def parse_batch(text: str) -> tuple[list[dict], int]:
             i += 1
             continue
         if isinstance(obj, dict) and "prompt" in obj and "response" in obj:
+            obj["response"] = repair_response(obj["response"])
+            if obj.get("files"):  # real files end with a newline; `while read` drops an unterminated last line
+                obj["files"] = {k: (v if v == "" or v.endswith("\n") else v + "\n") for k, v in obj["files"].items()}
             out.append(obj)
         i = end
 
