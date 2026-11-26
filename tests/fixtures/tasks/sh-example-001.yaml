@@ -1,0 +1,21 @@
+id: sh-example-001
+domain: shell
+split: dev
+persona: formal
+difficulty: easy
+subtopic: grep and counting
+prompt: "Using bash, print the number of lines in app.log that contain the word error (case-sensitive, lowercase)."
+files:
+  app.log: |
+    start ok
+    error: disk full
+    ERROR: ignored uppercase
+    retry
+    error: timeout
+    error: again
+expect:
+  stdout: "3"
+reference: |
+  grep -c error app.log
+broken: |
+  grep -ci error app.log

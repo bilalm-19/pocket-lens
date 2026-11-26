@@ -34,13 +34,16 @@ content hash; every result records the version it used. Editing a task bumps the
 compared. Reference solutions are the answer key: they never enter training data.
 
 ## Steps
+- [x] Sandboxed runner (`src/pocket_lens/sandbox.py`): temp dir, minimal env, rlimits, process-group kill on timeout, no network via `unshare -rn` (verified). Python tasks: random sentinel stops `sys.exit(0)` faking a pass. SQL (SQLite) and shell graded by the parent.
+- [x] Scoring: pass@1 per domain + Wilson 95% CI; heuristic failure tags (format_error, timeout, wrong_api, deprecated_api, logic_error, crash)
+- [x] Latency: client wall clock, TTFT, generation tok/s, router ms via `X-Router-Ms` header; median/p95; first request flagged cold
+- [x] Output to `results/runs/<run-id>/` (config.yaml, outputs.jsonl, summary.json, summary.md); eval dataset hash + git state recorded
+- [x] CLI: `pocket-lens eval | validate | hash`; 18 unit tests; verified live against llama-server on 4 fixture tasks (`tests/fixtures/tasks`, NOT part of the eval)
+- [ ] Render `results/SCOREBOARD.md` from run summaries (script)
+- [ ] Cold vs warm latency beyond "first request" (adapter-switch case) once the router exists
 - [ ] Write `configs/personas.yaml` and the scenario grid
-- [ ] Sandboxed runner per domain: Python subprocess; SQLite in-memory/temp DB; shell in a throwaway dir (timeout, temp dir, no network if feasible)
-- [ ] Author tasks + fixtures; validate each against its reference and broken solutions
+- [ ] Author tasks + fixtures in `evals/tasks/<domain>/` (Opus; agents per domain, see docs/AGENTS.md); validate each with `pocket-lens validate`
 - [ ] Split into `dev` (iterate on it) and `test` (frozen; run only for reported numbers)
-- [ ] Scoring: pass@1 per domain with 95% confidence intervals; failure-type tags (wrong API, deprecated API, logic, format, crash, timeout)
-- [ ] Latency: per request record router ms, TTFT, generation tok/s, total wall-clock (request in -> last token out), cold vs warm; median and p95
-- [ ] Output to `results/runs/<run-id>/` (config, raw outputs, scores, timings) and render `results/SCOREBOARD.md`
 - [ ] Freeze: version + content hash recorded in `evals/`
 - [ ] Optional: external sets (e.g. DS-1000), test only, never trained on
 

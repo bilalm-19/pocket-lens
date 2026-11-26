@@ -1,0 +1,27 @@
+id: sql-example-001
+domain: sql
+split: dev
+persona: analyst with context
+difficulty: easy
+subtopic: join + aggregate
+prompt: >
+  I have tables customers(id, name) and orders(id, customer_id, amount). Write a query that returns the name and total
+  spend of the top 2 customers by total spend, highest first.
+db_setup: |
+  CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, amount REAL);
+  INSERT INTO customers VALUES (1,'Ada'),(2,'Bo'),(3,'Cy');
+  INSERT INTO orders VALUES (1,1,10),(2,1,25),(3,2,100),(4,3,5),(5,3,7.5);
+expect:
+  ordered: true
+  rows:
+    - [Bo, 100]
+    - [Ada, 35]
+reference: |
+  SELECT c.name, SUM(o.amount) AS total
+  FROM customers c JOIN orders o ON o.customer_id = c.id
+  GROUP BY c.id ORDER BY total DESC LIMIT 2;
+broken: |
+  SELECT c.name, SUM(o.amount) AS total
+  FROM customers c JOIN orders o ON o.customer_id = c.id
+  GROUP BY c.id ORDER BY total ASC LIMIT 2;

@@ -1,0 +1,25 @@
+id: ds-example-001
+domain: data-science
+split: dev
+persona: terse junior dev
+difficulty: easy
+subtopic: pandas groupby
+prompt: "avg salary per dept from employees.csv, put it in a variable called result (a pandas Series indexed by dept)"
+files:
+  employees.csv: |
+    dept,salary
+    eng,100
+    eng,140
+    ops,90
+test: |
+  import pandas as pd
+  assert isinstance(result, pd.Series)
+  assert result.to_dict() == {"eng": 120.0, "ops": 90.0}
+reference: |
+  import pandas as pd
+  df = pd.read_csv("employees.csv")
+  result = df.groupby("dept")["salary"].mean()
+broken: |
+  import pandas as pd
+  df = pd.read_csv("employees.csv")
+  result = df["salary"].mean()

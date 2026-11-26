@@ -1,0 +1,18 @@
+id: reg-example-001
+domain: regression
+split: dev
+persona: messy
+difficulty: easy
+subtopic: general python
+prompt: "write python func is_palindrome(s) ignoring case, spaces and punctuation. returns bool"
+test: |
+  assert is_palindrome("A man, a plan, a canal: Panama") is True
+  assert is_palindrome("hello") is False
+  assert is_palindrome("") is True
+reference: |
+  def is_palindrome(s):
+      t = [c.lower() for c in s if c.isalnum()]
+      return t == t[::-1]
+broken: |
+  def is_palindrome(s):
+      return s == s[::-1]
