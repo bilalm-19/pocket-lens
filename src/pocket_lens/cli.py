@@ -38,6 +38,14 @@ def cmd_scoreboard(a) -> int:
     return 0
 
 
+def cmd_dedupe(a) -> int:
+    from . import dedupe
+
+    s = dedupe.dedupe_file(a.src, a.dst, a.report, a.tasks)
+    print(f"input {s['input']}, kept {s['kept']}, dropped {s['dropped']} (report: {a.report})")
+    return 0
+
+
 def cmd_hash(a) -> int:
     print(dataset_hash(a.tasks))
     return 0
@@ -70,6 +78,13 @@ def main(argv=None) -> int:
     s.add_argument("--out", default="results/SCOREBOARD.md")
     s.add_argument("--split", default="test", choices=["dev", "test", "all"])
     s.set_defaults(fn=cmd_scoreboard)
+
+    d = sub.add_parser("dedupe", help="drop training examples that duplicate any eval task")
+    d.add_argument("src")
+    d.add_argument("dst")
+    d.add_argument("--report", required=True)
+    d.add_argument("--tasks", default="evals/tasks")
+    d.set_defaults(fn=cmd_dedupe)
 
     a = p.parse_args(argv)
     return a.fn(a)
