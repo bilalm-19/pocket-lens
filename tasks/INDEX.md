@@ -5,7 +5,7 @@ New tasks: copy `TEMPLATE.md` to `NNN-short-name.md` and add a row here.
 
 | # | Task | Phase | Status | Model |
 |---|------|-------|--------|-------|
-| 001 | [Environment setup](001-env-setup.md) | 0 | in-progress | Sonnet |
+| 001 | [Environment setup](001-env-setup.md) | 0 | done | Sonnet |
 | 002 | [Eval harness (quality + latency)](002-eval-harness.md) | 2 | todo | Sonnet for runner/scoring code; **Opus** for authoring + validating tasks, and for the pre-freeze audit |
 | 003 | [Small candidate base + baseline](003-baseline.md) | 1, 3 | todo | Sonnet |
 | 004 | [Training data (per-domain + mixed)](004-training-data.md) | 4 | todo | Sonnet (pipeline, dedupe, ChatGPT prompt packs) |
