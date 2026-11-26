@@ -4,8 +4,12 @@
 **Phase:** 5
 
 ## Goal
-Train ONE LoRA on all four domains' data together, and measure it against base. This is the system the routed
+Train ONE LoRA on all three domains' data together, and measure it against base. This is the system the routed
 multi-adapter setup must beat to justify itself. Also proves the training and serving pipeline end to end.
+
+## Fixed recipe
+Define the training recipe once in `configs/` (LoRA rank, lr, epochs, seed, budget) and reuse it unchanged for every
+lens in task 006. Each run saves its config and a hash of its training data.
 
 ## Steps
 - [ ] QLoRA via Unsloth; config in `configs/`; fixed seed; run in the background with a log file

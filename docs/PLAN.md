@@ -13,7 +13,7 @@ request -> router (embedding + classifier) -> lens name
 ```
 - One base model loaded once; adapters must match the base. Lenses are LoRA adapters (tens of MB), all loaded at
   startup (`llama-server --lora ...`) and selected per request. Do not merge (merging makes switching slow).
-- Lenses: `data-science`, `sql`, `shell`, `web`. Plus `mixed` (one adapter on all data), which is the control, not a lens.
+- Lenses: `data-science`, `sql`, `shell` (web deferred). Plus `mixed` (one adapter on all data), which is the control, not a lens.
 - Router is not an LLM. Low confidence -> fallback (base, no adapter; revisit in DECISIONS.md).
 - Route once per conversation/task: switching adapters invalidates the KV cache.
 - OpenAI-compatible API in front, so Continue (VS Code) can use it.
@@ -30,11 +30,11 @@ libraries and output style, which is where specialists should win. The eval test
 ## Phases
 0. Setup: env, tooling, smoke test a small GGUF, report tok/s.
 1. Candidate bases: 2-3 small models (~1.5-4B), including a coder model; verify current; prefer Apache 2.0 / MIT.
-2. Eval harness: executable tests across `data-science`, `sql`, `shell`, `web` + a few regression tasks; dev/test split;
+2. Eval harness: executable tests across `data-science`, `sql`, `shell` + a few regression tasks (~130 total); dev/test split;
    pass@1 with confidence intervals; failure tags; works against any OpenAI-compatible endpoint; measures latency.
 3. Baseline: each candidate through the harness; choose the base.
 4. Training data: per-domain sets from own code, open datasets, executed-and-passing generated examples; build the
-   mixed set from the same pool. Dedupe vs eval. If Claude-generated: user checks Anthropic usage terms first.
+   mixed set from the same pool. Dedupe vs eval.
 5. Mixed adapter (control): train, evaluate, compare vs base.
 6. Per-domain lenses: train one per domain, evaluate each vs base and vs mixed.
 7. Router: train, measure accuracy and latency separately (misroutes are silent failures); evaluate routed system end to end.

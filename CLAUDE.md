@@ -1,11 +1,12 @@
 # pocket-lens
 
 A small, fast, local multi-purpose coding assistant on a laptop (RTX 5060, **8 GB VRAM hard ceiling**).
-One **small** base model (~1.5-4B) stays on the GPU; task-specific LoRA adapters ("lenses") sit on top; a
+One **small** base model (provisionally Qwen3.5-4B, non-thinking) stays on the GPU; task-specific LoRA adapters ("lenses") sit on top; a
 lightweight router (embedding + logistic regression, not an LLM) picks the lens per request. Served via llama.cpp
 behind an OpenAI-compatible API.
 
-**Lenses (domains that genuinely differ):** `data-science` (Python) · `sql` · `shell` (CLI/bash) · `web` (TS/JS).
+**Lenses (domains that genuinely differ):** `data-science` (Python: pandas, numpy, sklearn, matplotlib) · `sql` (SQLite) ·
+`shell` (bash). Web (TS/JS) is deferred; the design can add it later.
 
 **Goal:** prove the multiple adapters are worth it. Compare three systems on the same frozen eval:
 1. **base**: untuned model
@@ -20,12 +21,13 @@ say so and keep the simpler system. Every claim needs a number from `results/`. 
 
 ## Start of every session
 1. Read `tasks/INDEX.md`, then open the task marked `in-progress` and work from that file.
-2. Read the last ~50 lines of `.local/LOG.md` (private, gitignored).
-3. Append to `.local/LOG.md` when you finish a chunk of work or make a decision.
+2. Append to `.local/LOG.md` (private, gitignored) when you finish a chunk of work or make a decision.
 
 ## Rules
 - **Eval first.** Nothing is trained until the harness and a baseline exist.
 - **Fair comparisons:** same tasks, prompts, sampling, seed, quantization, and data budget across the three systems.
+- **Frozen eval:** built once, versioned + hashed; results record the version. Reference solutions never go in training data.
+- **Fixed training recipe:** one config (hyperparams, seed, LoRA rank, budget) for mixed and every lens; only the data differs.
 - **Never train on eval data.** Dedupe training data against all eval tasks (exact + near-duplicate).
 - **Generated code is untrusted.** Run only in the sandbox (subprocess, timeout, temp dir).
 - **Reproducible.** YAML configs, fixed seeds, every run writes config + results to `results/`.

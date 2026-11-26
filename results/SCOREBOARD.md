@@ -5,11 +5,11 @@ All systems use the same base, prompts, sampling, seed and quantization.
 
 ## Quality (pass@1, with 95% CI)
 
-| System | data-science | sql | shell | web | regression | overall |
-|--------|--------------|-----|-------|-----|------------|---------|
-| base | | | | | | |
-| mixed (1 adapter, all data) | | | | | | |
-| routed (per-domain adapters) | | | | | | |
+| System | data-science | sql | shell | regression | overall |
+|--------|--------------|-----|-------|------------|---------|
+| base | | | | | |
+| mixed (1 adapter, all data) | | | | | |
+| routed (per-domain adapters) | | | | | |
 
 ## Latency (request in -> last token out, includes router)
 
