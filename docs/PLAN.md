@@ -14,7 +14,7 @@ request -> router (embedding + classifier) -> lens name
 - One base model loaded once; adapters must match the base. Lenses are LoRA adapters (tens of MB), all loaded at
   startup (`llama-server --lora ...`) and selected per request. Do not merge (merging makes switching slow).
 - Lenses: `data-science`, `sql`, `shell` (web deferred). Plus `mixed` (one adapter on all data), which is the control, not a lens.
-- Router is not an LLM. Low confidence -> fallback (base, no adapter; revisit in DECISIONS.md).
+- Router is not an LLM. Low confidence -> fallback (base, no adapter; open decision, see `[DECISION]`/Open in `.local/LOG.md`).
 - Route once per conversation/task: switching adapters invalidates the KV cache.
 - OpenAI-compatible API in front, so Continue (VS Code) can use it.
 
@@ -38,7 +38,8 @@ libraries and output style, which is where specialists should win. The eval test
 5. Mixed adapter (control): train, evaluate, compare vs base.
 6. Per-domain lenses: train one per domain, evaluate each vs base and vs mixed.
 7. Router: train, measure accuracy and latency separately (misroutes are silent failures); evaluate routed system end to end.
-8. Serving: llama-server + router API, Continue hookup, real-world latency.
+8. Serving: llama-server + router API, a single-prompt web UI (type a prompt; routing happens in the backend; shows chosen
+   adapter and latency breakdown; can switch base/mixed/routed), Continue hookup, real-world latency.
 9. Optional: weight-space editing for one stubborn, well-defined failure.
 
 ## Latency measurement

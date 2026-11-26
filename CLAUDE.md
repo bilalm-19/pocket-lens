@@ -21,7 +21,8 @@ say so and keep the simpler system. Every claim needs a number from `results/`. 
 
 ## Start of every session
 1. Read `tasks/INDEX.md`, then open the task marked `in-progress` and work from that file.
-2. Append to `.local/LOG.md` (private, gitignored) when you finish a chunk of work or make a decision.
+2. Read the settled decisions: `grep '\[DECISION\]' .local/LOG.md` (private, gitignored log).
+3. Append to `.local/LOG.md` when you finish a chunk of work; tag any decision `[DECISION]`.
 
 ## Rules
 - **Eval first.** Nothing is trained until the harness and a baseline exist.
@@ -38,6 +39,6 @@ say so and keep the simpler system. Every claim needs a number from `results/`. 
 - After each phase write `results/PHASE_N.md` (what, numbers, decisions, next step).
 
 ## Where things live
-`tasks/` task specs and index · `docs/DECISIONS.md` decisions and why · `docs/PLAN.md` phases ·
+`tasks/` task specs and index · `.local/LOG.md` private log + `[DECISION]` entries · `docs/PLAN.md` phases · `docs/AGENTS.md` when/how to use agents (default: don't; ask first) ·
 `evals/` harness · `lenses/<name>/` adapters (`mixed/` is the control) · `router/` · `serve/` · `configs/` ·
 `results/` committed run logs and scoreboard · `src/pocket_lens/` importable package (underscore only for imports).

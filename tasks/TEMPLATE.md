@@ -7,7 +7,7 @@
 One or two sentences: what is true when this is done.
 
 ## Context
-Only what is needed beyond CLAUDE.md. Link decisions in `docs/DECISIONS.md`.
+Only what is needed beyond CLAUDE.md. Decisions are `[DECISION]` lines in `.local/LOG.md`.
 
 ## Steps
 - [ ] ...

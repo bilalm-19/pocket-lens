@@ -3,13 +3,19 @@
 Status: `todo` · `in-progress` · `blocked` · `done`. Only one task is `in-progress` at a time.
 New tasks: copy `TEMPLATE.md` to `NNN-short-name.md` and add a row here.
 
-| # | Task | Phase | Status |
-|---|------|-------|--------|
-| 001 | [Environment setup](001-env-setup.md) | 0 | in-progress |
-| 002 | [Eval harness (quality + latency)](002-eval-harness.md) | 2 | todo |
-| 003 | [Small candidate bases + baseline](003-baseline.md) | 1, 3 | todo |
-| 004 | [Training data (per-domain + mixed)](004-training-data.md) | 4 | todo |
-| 005 | [Mixed adapter (control)](005-mixed-adapter.md) | 5 | todo |
-| 006 | Per-domain lenses: data-science, sql, shell | 6 | todo |
-| 007 | Router + routed-system eval | 7 | todo |
-| 008 | Serving + Continue integration | 8 | todo |
+| # | Task | Phase | Status | Model |
+|---|------|-------|--------|-------|
+| 001 | [Environment setup](001-env-setup.md) | 0 | in-progress | Sonnet |
+| 002 | [Eval harness (quality + latency)](002-eval-harness.md) | 2 | todo | Sonnet for runner/scoring code; **Opus** for authoring + validating tasks, and for the pre-freeze audit |
+| 003 | [Small candidate base + baseline](003-baseline.md) | 1, 3 | todo | Sonnet |
+| 004 | [Training data (per-domain + mixed)](004-training-data.md) | 4 | todo | Sonnet (pipeline, dedupe, ChatGPT prompt packs) |
+| 005 | [Mixed adapter (control)](005-mixed-adapter.md) | 5 | todo | Sonnet; Opus if training fails or behaves oddly |
+| 006 | Per-domain lenses: data-science, sql, shell | 6 | todo | Sonnet; Opus for debugging |
+| 007 | Router + routed-system eval | 7 | todo | Sonnet to build; **Opus** to interpret routed vs mixed (stats, honesty about noise) |
+| 008 | Serving + single-prompt web UI (served locally, launched via desktop shortcut) + Continue integration | 8 | todo | Sonnet; Opus for llama.cpp per-request adapter issues |
+
+## Model policy
+- Default **Sonnet**: most work is scripted, checkable by running it, and cheap to redo.
+- **Opus** where a subtle mistake silently corrupts results: writing and validating eval tasks, interpreting
+  whether a gain is real, and stubborn debugging (training instability, Blackwell/Unsloth/llama.cpp problems).
+- Escalate when stuck, not by default: if a Sonnet attempt fails twice on the same problem, switch up.
