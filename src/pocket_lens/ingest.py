@@ -12,7 +12,7 @@ import pathlib
 import re
 
 from .extract import extract_code
-from .sandbox import run_python
+from .sandbox import run_bash, run_python
 
 _MD_ESCAPE = re.compile(r"(?<!\\)\\([`*._\[\]#~<>-])")
 
@@ -41,7 +41,63 @@ def parse_batch(text: str) -> tuple[list[dict], int]:
         i = end
 
 
+_SQL_RUNNER = (
+    "import sqlite3, json\n"
+    "con = sqlite3.connect(':memory:')\n"
+    "con.executescript(open('setup.sql').read())\n"
+    "rows = con.execute(open('q.sql').read().strip().rstrip(';')).fetchall()\n"
+    "print(json.dumps(rows))\n"
+)
+
+
+def _norm_rows(rows, ordered: bool):
+    def norm(v):
+        return round(v, 6) if isinstance(v, float) else v
+
+    out = [[norm(v) for v in r] for r in rows]
+    return out if ordered else sorted(out, key=repr)
+
+
+def _verify_sql(ex: dict, timeout: float) -> tuple[bool, str]:
+    code = extract_code(ex["response"], "sql")
+    if not code:
+        return False, "no sql block"
+    if "db_setup" not in ex or "expected_rows" not in ex:
+        return False, "missing db_setup / expected_rows"
+    res = run_python(_SQL_RUNNER, files={"setup.sql": ex["db_setup"], "q.sql": code}, timeout=timeout)
+    if res.timed_out:
+        return False, "timeout"
+    if res.returncode != 0:
+        lines = [l for l in res.stderr.strip().splitlines() if l.strip()]
+        return False, (lines[-1] if lines else "nonzero exit")[:200]
+    got = json.loads(res.stdout.strip().splitlines()[-1])
+    ordered = bool(ex.get("ordered", False))
+    if _norm_rows(got, ordered) != _norm_rows(ex["expected_rows"], ordered):
+        return False, "rows differ from expected_rows"
+    return True, ""
+
+
+def _verify_shell(ex: dict, timeout: float) -> tuple[bool, str]:
+    code = extract_code(ex["response"], "shell")
+    if not code:
+        return False, "no bash block"
+    if "expected_stdout" not in ex:
+        return False, "missing expected_stdout"
+    res = run_bash(code, files=ex.get("files") or None, timeout=timeout)
+    if res.timed_out:
+        return False, "timeout"
+    if res.returncode != 0:
+        return False, f"exit {res.returncode}: {res.stderr.strip().splitlines()[-1][:150] if res.stderr.strip() else ''}"
+    if res.stdout.strip() != ex["expected_stdout"].strip():
+        return False, "stdout differs from expected_stdout"
+    return True, ""
+
+
 def verify_example(ex: dict, timeout: float = 20.0) -> tuple[bool, str]:
+    if ex.get("domain") == "sql":
+        return _verify_sql(ex, timeout)
+    if ex.get("domain") == "shell":
+        return _verify_shell(ex, timeout)
     code = extract_code(ex["response"], "python")
     if not code:
         return False, "no python block"
