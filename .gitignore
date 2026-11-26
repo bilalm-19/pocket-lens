@@ -1,0 +1,32 @@
+# Private local state
+.local/
+
+# Model artifacts
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+base/**/weights/
+lenses/**/outputs/
+lenses/**/adapters/
+
+# Personal / raw data (keep out of git)
+data/private/
+lenses/**/data/private/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Misc
+*.log
+.env
+.ipynb_checkpoints/
+wandb/
+
+# Keep empty dirs
+!.gitkeep
