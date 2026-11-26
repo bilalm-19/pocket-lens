@@ -1,0 +1,127 @@
+id: ds-034
+domain: data-science
+split: test
+persona: messy-typist
+difficulty: medium
+subtopic: "sklearn: fit/predict with a simple model and a metric (fixed random_state)"
+prompt: |
+  need a quick tree species classifier lol. train.csv + test.csv both got leaf_ratio, bark_index, species (species
+  is text: oak / pine / birch). fit sklearn LogisticRegression(max_iter=1000) (otherwise default) on train with
+  the 2 number cols as features, predict test, then F1 on test but MACRO averaged (every species counts the same,
+  not weighted by how many there are). put it in a float called macro_f1
+files:
+  train.csv: |
+    leaf_ratio,bark_index,species
+    1.321,3.073,pine
+    -0.196,2.534,pine
+    2.255,1.905,oak
+    2.32,0.634,oak
+    2.742,1.024,oak
+    1.312,0.782,oak
+    1.612,1.452,oak
+    1.733,1.082,oak
+    0.374,2.389,pine
+    1.784,1.136,oak
+    1.412,1.712,birch
+    1.668,1.6,oak
+    0.721,2.206,birch
+    1.806,0.306,oak
+    2.317,0.417,oak
+    1.424,2.443,pine
+    0.697,2.881,pine
+    2.009,1.668,oak
+    2.355,0.567,oak
+    2.301,0.894,oak
+    1.617,0.684,oak
+    1.774,1.573,oak
+    2.443,1.209,oak
+    1.586,0.772,oak
+    1.25,1.869,birch
+    2.528,0.881,oak
+    0.47,2.37,pine
+    2.095,1.12,oak
+    2.614,0.729,oak
+    2.443,0.947,oak
+    1.636,1.012,oak
+    1.336,0.653,oak
+    3.124,1.231,oak
+    1.577,1.196,oak
+    0.475,2.335,pine
+    2.36,0.363,birch
+    2.034,1.234,oak
+    1.767,0.252,oak
+    0.598,2.582,pine
+    2.093,1.089,oak
+    0.513,1.609,pine
+    1.373,1.145,birch
+    2.057,0.977,oak
+    2.256,0.782,oak
+    0.571,0.601,oak
+    0.006,1.439,birch
+    2.517,1.201,oak
+    2.764,0.183,oak
+    1.922,1.046,oak
+    0.805,2.873,pine
+    2.473,0.676,oak
+    0.782,2.435,pine
+    1.645,1.616,birch
+    2.408,2.309,birch
+    1.308,1.881,birch
+    1.237,1.443,oak
+    1.325,0.679,oak
+    2.163,1.864,oak
+    0.229,1.925,birch
+    1.129,-0.141,oak
+  test.csv: |
+    leaf_ratio,bark_index,species
+    0.689,2.121,pine
+    0.359,2.592,pine
+    2.289,0.474,oak
+    2.116,0.011,oak
+    -0.011,3.095,pine
+    0.683,1.03,birch
+    0.214,2.59,pine
+    1.153,0.859,oak
+    1.548,1.188,birch
+    0.946,1.996,pine
+    1.813,0.272,oak
+    1.055,3.615,pine
+    0.96,3.051,pine
+    1.777,1.153,oak
+    2.276,1.595,oak
+    0.607,2.926,pine
+    1.665,1.681,oak
+    1.273,1.616,birch
+    2.511,0.363,oak
+    0.793,2.063,pine
+    2.22,1.191,oak
+    1.451,1.654,oak
+    2.789,1.024,oak
+    2.069,0.932,oak
+test: |
+  import pandas as _pd
+  from sklearn.linear_model import LogisticRegression as _LR
+  from sklearn.metrics import f1_score as _f1
+  _tr, _te = _pd.read_csv("train.csv"), _pd.read_csv("test.csv")
+  _f = ["leaf_ratio", "bark_index"]
+  _p = _LR(max_iter=1000).fit(_tr[_f], _tr["species"]).predict(_te[_f])
+  _exp = _f1(_te["species"], _p, average="macro", zero_division=0)
+  assert abs(_exp - 0.6296296296296297) < 1e-9, _exp  # literal anchor (sklearn 1.9.1)
+  assert isinstance(macro_f1, float), type(macro_f1)
+  assert abs(macro_f1 - _exp) < 1e-9, (macro_f1, _exp)
+reference: |
+  import pandas as pd
+  from sklearn.linear_model import LogisticRegression
+  from sklearn.metrics import f1_score
+  train, test = pd.read_csv("train.csv"), pd.read_csv("test.csv")
+  feats = ["leaf_ratio", "bark_index"]
+  clf = LogisticRegression(max_iter=1000).fit(train[feats], train["species"])
+  macro_f1 = float(f1_score(test["species"], clf.predict(test[feats]), average="macro"))
+broken: |
+  import pandas as pd
+  from sklearn.linear_model import LogisticRegression
+  from sklearn.metrics import f1_score
+  train, test = pd.read_csv("train.csv"), pd.read_csv("test.csv")
+  feats = ["leaf_ratio", "bark_index"]
+  clf = LogisticRegression(max_iter=1000).fit(train[feats], train["species"])
+  macro_f1 = float(f1_score(test["species"], clf.predict(test[feats]), average="weighted"))

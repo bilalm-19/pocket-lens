@@ -1,0 +1,19 @@
+id: sh-022
+domain: shell
+split: test
+persona: terse-dev
+difficulty: easy
+subtopic: "sed and awk transformations"
+prompt: "print settings.conf without: empty lines, whitespace-only lines, comment lines (first non-blank char is #). keep other lines exactly as is, same order"
+files:
+  settings.conf: "# global settings\nworkers = 4\n\n   # tuned for 8 cores\nqueue = redis   # inline comment stays\n   \n\t# tab-indented comment\n  timeout = 30\n#disabled = true\n\t\nlog_level = info\n"
+expect:
+  stdout: |
+    workers = 4
+    queue = redis   # inline comment stays
+      timeout = 30
+    log_level = info
+reference: |
+  sed -E '/^[[:space:]]*(#|$)/d' settings.conf
+broken: |
+  grep -v '^#' settings.conf | grep -v '^$'

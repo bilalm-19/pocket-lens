@@ -1,0 +1,81 @@
+id: reg-007
+domain: regression
+split: dev
+persona: messy-typist
+difficulty: medium
+subtopic: "classes and small data structures"
+prompt: |
+  need a little python class Inventory for my shop. Inventory() starts empty. add(item, qty) adds qty (positive
+  int) of that item. remove(item, qty) takes some away but if theres not enough (or the item isnt there at all) it
+  has to raise ValueError and NOT change anything. if an item goes to 0 it should disappear. total() gives the
+  total number of units across all items. items() gives a list of (item, qty) tuples sorted by item name, only
+  stuff with qty > 0
+test: |
+  _inv = Inventory()
+  assert _inv.total() == 0 and _inv.items() == []
+  _inv.add("pear", 3)
+  _inv.add("apple", 5)
+  _inv.add("pear", 2)
+  assert _inv.items() == [("apple", 5), ("pear", 5)]
+  assert _inv.total() == 10
+  _inv.remove("apple", 5)
+  assert _inv.items() == [("pear", 5)]
+  try:
+      _inv.remove("pear", 6)
+      raise AssertionError("expected ValueError")
+  except ValueError:
+      pass
+  assert _inv.items() == [("pear", 5)]
+  try:
+      _inv.remove("kiwi", 1)
+      raise AssertionError("expected ValueError")
+  except ValueError:
+      pass
+  _inv2 = Inventory()
+  assert _inv2.items() == [], "instances must not share state"
+  _inv.remove("pear", 2)
+  assert _inv.total() == 3
+reference: |
+  class Inventory:
+      def __init__(self):
+          self._stock = {}
+
+      def add(self, item, qty):
+          self._stock[item] = self._stock.get(item, 0) + qty
+
+      def remove(self, item, qty):
+          have = self._stock.get(item, 0)
+          if qty > have:
+              raise ValueError(f"not enough {item}: have {have}, need {qty}")
+          if have == qty:
+              del self._stock[item]
+          else:
+              self._stock[item] = have - qty
+
+      def total(self):
+          return sum(self._stock.values())
+
+      def items(self):
+          return sorted(self._stock.items())
+broken: |
+  class Inventory:
+      def __init__(self):
+          self._stock = {}
+
+      def add(self, item, qty):
+          self._stock[item] = self._stock.get(item, 0) + qty
+
+      def remove(self, item, qty):
+          if item not in self._stock:
+              raise ValueError(item)
+          self._stock[item] -= qty
+          if self._stock[item] < 0:
+              raise ValueError(f"not enough {item}")
+          if self._stock[item] == 0:
+              del self._stock[item]
+
+      def total(self):
+          return sum(self._stock.values())
+
+      def items(self):
+          return sorted(self._stock.items())

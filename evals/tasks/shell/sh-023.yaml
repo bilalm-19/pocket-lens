@@ -1,0 +1,26 @@
+id: sh-023
+domain: shell
+split: test
+persona: terse-dev
+difficulty: medium
+subtopic: "sed and awk transformations"
+prompt: "events.txt: rewrite every DD/MM/YYYY date (2-digit day, 2-digit month, 4-digit year) as YYYY-MM-DD, all occurrences on each line, edit the file in place. nothing else changes"
+files:
+  events.txt: |
+    kickoff 03/01/2024 room A
+    sprint 1: 08/01/2024 to 19/01/2024
+    release 1.2 planned 31/01/2024, hotfix 02/02/2024, retro 05/02/2024
+    no date on this line, version 10/2
+    budget review 29/02/2024
+expect:
+  files:
+    events.txt: |
+      kickoff 2024-01-03 room A
+      sprint 1: 2024-01-08 to 2024-01-19
+      release 1.2 planned 2024-01-31, hotfix 2024-02-02, retro 2024-02-05
+      no date on this line, version 10/2
+      budget review 2024-02-29
+reference: |
+  sed -E -i 's#([0-9]{2})/([0-9]{2})/([0-9]{4})#\3-\2-\1#g' events.txt
+broken: |
+  sed -E -i 's#([0-9]{2})/([0-9]{2})/([0-9]{4})#\3-\2-\1#' events.txt

@@ -1,0 +1,28 @@
+id: sh-037
+domain: shell
+split: test
+persona: beginner
+difficulty: easy
+subtopic: "CSV or log summarising with standard tools"
+prompt: |
+  I run a tiny bakery and keep my sales in sales.csv. The first row is the titles (date,product,amount) and every row
+  after that is one sale, separated by commas. I'd like to know the average sale amount, meaning the amount column
+  added up and divided by the number of sales (the title row is not a sale!). Please print just that number with
+  exactly 2 digits after the decimal point.
+files:
+  sales.csv: |
+    date,product,amount
+    2024-04-01,sourdough,6.50
+    2024-04-01,croissant,2.20
+    2024-04-02,cake,28.00
+    2024-04-02,sourdough,6.50
+    2024-04-03,baguette,3.10
+    2024-04-03,cookies,4.75
+    2024-04-04,cake,31.00
+    2024-04-05,croissant,4.40
+expect:
+  stdout: "10.81"
+reference: |
+  awk -F, 'NR > 1 { s += $3; n++ } END { printf "%.2f\n", s / n }' sales.csv
+broken: |
+  awk -F, '{ s += $3; n++ } END { printf "%.2f\n", s / n }' sales.csv

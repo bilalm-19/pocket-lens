@@ -1,0 +1,30 @@
+id: sh-016
+domain: shell
+split: test
+persona: messy-typist
+difficulty: easy
+subtopic: "find and globbing"
+prompt: |
+  how many .log files r there in logs/ ?? i mean ALL of them incl the ones in subfolders, any depth. only regular
+  files whose name ends in .log (lowercase), the .log.1 rotated ones and .gz ones dont count. just print the number
+files:
+  logs/app.log: "a\n"
+  logs/app.log.1: "a\n"
+  logs/app.log.2.gz: "a\n"
+  logs/worker.log: "w\n"
+  logs/notes.txt: "n\n"
+  logs/nginx/access.log: "x\n"
+  logs/nginx/error.log: "x\n"
+  logs/nginx/access.log.1: "x\n"
+  logs/nginx/old/access-2023.log: "x\n"
+  logs/nginx/old/error-2023.log: "x\n"
+  logs/db/postgres.log: "p\n"
+  logs/db/slow.LOG: "p\n"
+  logs/db/catalog.json: "{}\n"
+  logs/db/archive/wal/0001.log: "w\n"
+expect:
+  stdout: "8"
+reference: |
+  find logs -type f -name '*.log' | wc -l
+broken: |
+  ls logs/*.log logs/*/*.log | wc -l

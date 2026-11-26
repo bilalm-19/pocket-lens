@@ -1,0 +1,37 @@
+id: ds-002
+domain: data-science
+split: test
+persona: detailed-analyst
+difficulty: easy
+subtopic: "pandas: filtering and boolean masks"
+prompt: |
+  Our merchandising team is planning a restock for the outdoor season. The product master is in products.csv with
+  columns sku, category, price and stock. I need the SKUs that belong to either the "garden" or the "kitchen"
+  category AND are currently out of stock (stock equal to 0). Please store them in a variable named result as a
+  plain Python list of SKU strings, in the same order the products appear in the file.
+files:
+  products.csv: |
+    sku,category,price,stock
+    K-100,kitchen,12.5,0
+    G-201,garden,40.0,3
+    T-310,toys,9.99,0
+    K-104,kitchen,25.0,7
+    G-205,garden,15.0,0
+    B-400,bath,8.0,0
+    G-209,garden,60.0,0
+    K-111,kitchen,5.5,0
+    T-322,toys,19.0,4
+    B-401,bath,11.0,2
+test: |
+  assert isinstance(result, list)
+  assert [str(x) for x in result] == ["K-100", "G-205", "G-209", "K-111"]
+reference: |
+  import pandas as pd
+  df = pd.read_csv("products.csv")
+  mask = df["category"].isin(["garden", "kitchen"]) & (df["stock"] == 0)
+  result = df.loc[mask, "sku"].tolist()
+broken: |
+  import pandas as pd
+  df = pd.read_csv("products.csv")
+  mask = df["category"].isin(["garden", "kitchen"]) | (df["stock"] == 0)
+  result = df.loc[mask, "sku"].tolist()

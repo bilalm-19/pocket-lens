@@ -1,0 +1,39 @@
+id: ds-016
+domain: data-science
+split: dev
+persona: beginner
+difficulty: easy
+subtopic: "pandas: missing data (fillna, dropna, interpolation)"
+prompt: |
+  Hello, I'm just starting with pandas. My file people.csv (columns name, age, city) has some empty cells. I want
+  to fill the empty ages with the median age (the middle value of the ages we do have, not the average) and the
+  empty cities with the word "unknown". Please keep all the rows in the same order and put the cleaned table in a
+  DataFrame called result.
+files:
+  people.csv: |
+    name,age,city
+    ali,20,paris
+    bea,,lyon
+    cid,30,
+    dan,31,nice
+    eve,,paris
+    fin,70,
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert [str(n) for n in result["name"]] == ["ali", "bea", "cid", "dan", "eve", "fin"]
+  _ages = [20, 30.5, 30, 31, 30.5, 70]
+  assert all(abs(float(a) - b) < 1e-9 for a, b in zip(result["age"].tolist(), _ages))
+  assert [str(c) for c in result["city"]] == ["paris", "lyon", "unknown", "nice", "paris", "unknown"]
+reference: |
+  import pandas as pd
+  df = pd.read_csv("people.csv")
+  df["age"] = df["age"].fillna(df["age"].median())
+  df["city"] = df["city"].fillna("unknown")
+  result = df
+broken: |
+  import pandas as pd
+  df = pd.read_csv("people.csv")
+  df["age"].fillna(df["age"].median(), inplace=True)
+  df["city"].fillna("unknown", inplace=True)
+  result = df

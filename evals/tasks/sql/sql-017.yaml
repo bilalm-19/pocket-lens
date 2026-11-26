@@ -1,0 +1,38 @@
+id: sql-017
+domain: sql
+split: test
+persona: formal-researcher
+difficulty: medium
+subtopic: select, filter, order, limit
+prompt: 'The relation articles(id, title, published_at) contains published articles and drafts; drafts have published_at
+  IS NULL and must be excluded. Order the published articles by published_at descending, breaking ties by id descending,
+  and return the second page of 10 results, i.e. positions 11 through 20 inclusive of that ordering (the page holds
+  fewer than 10 rows if fewer published articles exist). Output columns: id, title, in that ordering.'
+db_setup: |
+  CREATE TABLE articles (id INTEGER PRIMARY KEY, title TEXT, published_at TEXT);
+  INSERT INTO articles
+  WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 22)
+  SELECT i, 'Article ' || i,
+         CASE WHEN i % 5 = 0 THEN NULL ELSE date('2025-01-01', '+' || (i * 7 % 11) || ' days') END
+  FROM n;
+expect:
+  ordered: true
+  rows:
+  - [21, Article 21]
+  - [13, Article 13]
+  - [2, Article 2]
+  - [16, Article 16]
+  - [19, Article 19]
+  - [8, Article 8]
+  - [22, Article 22]
+  - [11, Article 11]
+reference: |
+  SELECT id, title FROM articles
+  WHERE published_at IS NOT NULL
+  ORDER BY published_at DESC, id DESC
+  LIMIT 10 OFFSET 10;
+broken: |
+  SELECT id, title FROM articles
+  WHERE published_at IS NOT NULL
+  ORDER BY published_at DESC, id DESC
+  LIMIT 10 OFFSET 11;

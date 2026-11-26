@@ -6,6 +6,7 @@ machine from ordinary model mistakes (infinite loops, rm -rf of cwd, huge files,
 """
 from __future__ import annotations
 
+import gzip
 import os
 import pathlib
 import resource
@@ -44,6 +45,8 @@ class ExecResult:
     timed_out: bool
     duration: float
     files: dict[str, str | None] = field(default_factory=dict)
+    gz_files: dict[str, str | None] = field(default_factory=dict)  # gunzipped text of requested .gz files
+    still_present: list[str] = field(default_factory=list)  # requested `absent` paths that exist after the run
 
 
 def _safe_rel(name: str) -> pathlib.PurePosixPath:
@@ -68,8 +71,14 @@ def run(
     files: dict[str, str] | None = None,
     timeout: float = 10.0,
     collect: list[str] | None = None,
+    collect_gz: list[str] | None = None,
+    absent: list[str] | None = None,
 ) -> ExecResult:
-    """Run `cmd` inside a fresh temp dir containing `files`. Returns output and any `collect`ed files."""
+    """Run `cmd` inside a fresh temp dir containing `files`.
+
+    Returns output plus: `collect`ed text files, `collect_gz` (gunzipped text of .gz files, None if missing or not
+    valid gzip) and `still_present` (those of `absent` that exist after the run).
+    """
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="pl_sandbox_"))
     try:
         for name, content in (files or {}).items():
@@ -123,6 +132,22 @@ def run(
                 collected[name] = f.read_text(errors="replace")[:MAX_COLLECT] if f.is_file() else None
             except Exception:
                 collected[name] = None
+        gz: dict[str, str | None] = {}
+        for name in collect_gz or []:
+            try:
+                f = tmp / _safe_rel(name)
+                gz[name] = (
+                    gzip.decompress(f.read_bytes()).decode(errors="replace")[:MAX_COLLECT] if f.is_file() else None
+                )
+            except Exception:
+                gz[name] = None
+        present = []
+        for name in absent or []:
+            try:
+                if (tmp / _safe_rel(name)).exists():
+                    present.append(name)
+            except Exception:
+                pass
         return ExecResult(
             returncode=proc.returncode,
             stdout=out.decode(errors="replace")[:MAX_OUT],
@@ -130,6 +155,8 @@ def run(
             timed_out=timed_out,
             duration=duration,
             files=collected,
+            gz_files=gz,
+            still_present=present,
         )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -141,7 +168,14 @@ def run_python(code: str, files: dict[str, str] | None = None, timeout: float = 
     return run([sys.executable, "-I", "main.py"], all_files, timeout)
 
 
-def run_bash(script: str, files: dict[str, str] | None = None, timeout: float = 10.0, collect=None) -> ExecResult:
+def run_bash(
+    script: str,
+    files: dict[str, str] | None = None,
+    timeout: float = 10.0,
+    collect=None,
+    collect_gz=None,
+    absent=None,
+) -> ExecResult:
     all_files = dict(files or {})
     all_files["solution.sh"] = script
-    return run(["bash", "--noprofile", "--norc", "solution.sh"], all_files, timeout, collect)
+    return run(["bash", "--noprofile", "--norc", "solution.sh"], all_files, timeout, collect, collect_gz, absent)

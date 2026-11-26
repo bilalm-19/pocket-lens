@@ -1,0 +1,35 @@
+id: sql-005
+domain: sql
+split: dev
+persona: senior-engineer
+difficulty: medium
+subtopic: group by / having
+prompt: Table page_views(id, user_id, page, viewed_at); user_id is NULL for anonymous views. Per page return page,
+  number of distinct (non-NULL) users, total views (all rows, anonymous included). Keep only pages with at least
+  3 distinct users. Order by distinct users desc, then page asc.
+db_setup: |
+  CREATE TABLE page_views (id INTEGER PRIMARY KEY, user_id INTEGER, page TEXT, viewed_at TEXT);
+  INSERT INTO page_views VALUES
+   (1,1,'/home','2025-05-01 09:00:00'),(2,2,'/home','2025-05-01 09:05:00'),(3,3,'/home','2025-05-01 10:00:00'),
+   (4,1,'/home','2025-05-02 08:30:00'),(5,NULL,'/home','2025-05-02 11:00:00'),(6,4,'/home','2025-05-03 12:00:00'),
+   (7,2,'/pricing','2025-05-01 09:10:00'),(8,2,'/pricing','2025-05-02 09:10:00'),(9,2,'/pricing','2025-05-03 09:10:00'),
+   (10,5,'/pricing','2025-05-03 14:00:00'),(11,NULL,'/pricing','2025-05-04 15:00:00'),
+   (12,1,'/docs','2025-05-01 13:00:00'),(13,3,'/docs','2025-05-02 13:00:00'),(14,5,'/docs','2025-05-03 13:00:00'),
+   (15,6,'/blog','2025-05-01 16:00:00'),(16,6,'/blog','2025-05-02 16:00:00'),(17,NULL,'/blog','2025-05-03 16:00:00'),
+   (18,NULL,'/blog','2025-05-04 16:00:00'),
+   (19,2,'/signup','2025-05-01 17:00:00'),(20,4,'/signup','2025-05-02 17:00:00'),(21,6,'/signup','2025-05-03 17:00:00'),
+   (22,4,'/signup','2025-05-04 17:00:00');
+expect:
+  ordered: true
+  rows:
+  - [/home, 4, 6]
+  - [/docs, 3, 3]
+  - [/signup, 3, 4]
+reference: |
+  SELECT page, COUNT(DISTINCT user_id) AS users, COUNT(*) AS views
+  FROM page_views GROUP BY page HAVING COUNT(DISTINCT user_id) >= 3
+  ORDER BY users DESC, page ASC;
+broken: |
+  SELECT page, COUNT(DISTINCT user_id) AS users, COUNT(*) AS views
+  FROM page_views GROUP BY page HAVING COUNT(user_id) >= 3
+  ORDER BY users DESC, page ASC;

@@ -1,0 +1,29 @@
+id: ds-019
+domain: data-science
+split: dev
+persona: terse-dev
+difficulty: medium
+subtopic: "pandas: string methods and apply/vectorization"
+prompt: |
+  emails.csv col email. strip whitespace + lowercase, take domain after @, count per domain -> Series `result` (index domain, int counts) sorted by count desc then domain asc
+files:
+  emails.csv: "email\n alice@Gmail.com\nbob@gmail.com\ncarl@work.io\nDANA@WORK.IO  \neve@mail.net\nfrank@gmail.com\ngina@zeta.org\nhank@mail.net\nivan@GMAIL.COM\n"
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.Series)
+  assert [str(i) for i in result.index] == ["gmail.com", "mail.net", "work.io", "zeta.org"]
+  assert [int(v) for v in result.tolist()] == [4, 2, 2, 1]
+reference: |
+  import pandas as pd
+  df = pd.read_csv("emails.csv")
+  dom = df["email"].str.strip().str.lower().str.split("@").str[1]
+  counts = dom.value_counts()
+  result = counts.rename_axis("domain").reset_index(name="n").sort_values(["n", "domain"], ascending=[False, True])
+  result = result.set_index("domain")["n"]
+broken: |
+  import pandas as pd
+  df = pd.read_csv("emails.csv")
+  dom = df["email"].str.strip().str.split("@").str[1]
+  counts = dom.value_counts()
+  result = counts.rename_axis("domain").reset_index(name="n").sort_values(["n", "domain"], ascending=[False, True])
+  result = result.set_index("domain")["n"]

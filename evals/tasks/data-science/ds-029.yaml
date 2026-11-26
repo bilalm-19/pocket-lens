@@ -1,0 +1,63 @@
+id: ds-029
+domain: data-science
+split: dev
+persona: detailed-analyst
+difficulty: easy
+subtopic: "sklearn: train/test split, preprocessing, scaling, encoding"
+prompt: |
+  We're starting a churn model and I want a clean, reproducible split first. customers.csv has the columns
+  customer_id, tenure, monthly_fee, support_calls and churn (0/1). The features X are every column except
+  customer_id and churn (keep them as a pandas DataFrame in their file order); the target y is the churn column.
+  Please split with scikit-learn's train_test_split using test_size=0.25, random_state=0, and stratify on churn so
+  that both sides keep the same churn rate. Store the four pieces in X_train, X_test, y_train, y_test.
+files:
+  customers.csv: |
+    customer_id,tenure,monthly_fee,support_calls,churn
+    1000,15,35.0,2,0
+    1001,5,75.96,5,1
+    1002,59,29.96,2,0
+    1003,2,32.66,5,1
+    1004,16,61.21,0,0
+    1005,48,27.38,1,0
+    1006,7,20.32,3,1
+    1007,28,88.29,1,0
+    1008,12,61.78,4,1
+    1009,8,50.99,0,0
+    1010,49,81.25,0,0
+    1011,12,39.2,5,1
+    1012,48,38.79,0,0
+    1013,4,24.96,5,1
+    1014,58,82.23,0,0
+    1015,37,74.16,0,0
+    1016,6,52.76,4,1
+    1017,57,82.88,0,0
+    1018,2,37.16,3,1
+    1019,13,58.77,2,0
+test: |
+  import pandas as _pd
+  from sklearn.model_selection import train_test_split as _tts
+  _df = _pd.read_csv("customers.csv")
+  _X = _df[["tenure", "monthly_fee", "support_calls"]]
+  _y = _df["churn"]
+  _a, _b, _c, _d = _tts(_X, _y, test_size=0.25, random_state=0, stratify=_y)
+  assert isinstance(X_train, _pd.DataFrame) and isinstance(X_test, _pd.DataFrame)
+  assert list(X_train.columns) == ["tenure", "monthly_fee", "support_calls"]
+  assert len(X_train) == 15 and len(X_test) == 5
+  assert X_test.to_numpy().tolist() == _b.to_numpy().tolist()
+  assert X_train.to_numpy().tolist() == _a.to_numpy().tolist()
+  assert list(y_test) == list(_d) and list(y_train) == list(_c)
+  assert int(sum(y_test)) == 2
+reference: |
+  import pandas as pd
+  from sklearn.model_selection import train_test_split
+  df = pd.read_csv("customers.csv")
+  X = df.drop(columns=["customer_id", "churn"])
+  y = df["churn"]
+  X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)
+broken: |
+  import pandas as pd
+  from sklearn.model_selection import train_test_split
+  df = pd.read_csv("customers.csv")
+  X = df.drop(columns=["customer_id", "churn"])
+  y = df["churn"]
+  X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)

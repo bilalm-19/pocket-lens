@@ -1,0 +1,31 @@
+id: ds-022
+domain: data-science
+split: dev
+persona: detailed-analyst
+difficulty: easy
+subtopic: "numpy: array creation, slicing, boolean indexing"
+prompt: |
+  We have a 5 x 6 grid of sensor readings saved as grid.csv (comma separated numbers, no header row). For a spot
+  check I need the sub-block made of rows 1 through 3 inclusive (zero-based, so the 2nd, 3rd and 4th rows) and
+  every other column starting from column 0 (columns 0, 2 and 4). Please load the file with numpy and store that
+  block as a 2-D numpy array called result (shape 3 x 3).
+files:
+  grid.csv: |
+    4,9,2,7,5,1
+    8,3,6,0,9,4
+    1,7,5,3,2,8
+    6,0,9,4,7,3
+    2,5,8,1,6,9
+test: |
+  import numpy as _np
+  assert isinstance(result, _np.ndarray)
+  assert result.shape == (3, 3)
+  assert _np.array_equal(result, _np.array([[8, 6, 9], [1, 5, 2], [6, 9, 7]]))
+reference: |
+  import numpy as np
+  grid = np.loadtxt("grid.csv", delimiter=",")
+  result = grid[1:4, ::2]
+broken: |
+  import numpy as np
+  grid = np.loadtxt("grid.csv", delimiter=",")
+  result = grid[1:3, ::2]

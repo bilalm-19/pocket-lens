@@ -1,0 +1,34 @@
+id: sql-032
+domain: sql
+split: test
+persona: senior-engineer
+difficulty: easy
+subtopic: SQLite date and string functions
+prompt: tickets(id, opened_at, resolved_at), timestamps 'YYYY-MM-DD HH:MM:SS', resolved_at NULL if still open. Return
+  id of tickets resolved within 48 hours of opening (elapsed time <= 48h exactly, measured on the full timestamp,
+  not on calendar dates). Unresolved tickets excluded. Order by id.
+db_setup: |
+  CREATE TABLE tickets (id INTEGER PRIMARY KEY, opened_at TEXT, resolved_at TEXT);
+  INSERT INTO tickets VALUES
+   (1,'2025-01-01 08:00:00','2025-01-03 20:00:00'),(2,'2025-01-02 09:00:00','2025-01-04 09:00:00'),
+   (3,'2025-01-02 23:30:00','2025-01-05 00:15:00'),(4,'2025-01-03 10:00:00',NULL),
+   (5,'2025-01-04 12:00:00','2025-01-04 12:30:00'),(6,'2025-01-05 22:00:00','2025-01-07 21:59:00'),
+   (7,'2025-01-06 01:00:00','2025-01-08 01:00:01'),(8,'2025-01-31 18:00:00','2025-02-02 06:00:00'),
+   (9,'2025-02-10 06:00:00','2025-02-12 23:00:00');
+expect:
+  ordered: true
+  rows:
+  - [2]
+  - [5]
+  - [6]
+  - [8]
+reference: |
+  SELECT id FROM tickets
+  WHERE resolved_at IS NOT NULL
+    AND CAST(strftime('%s', resolved_at) AS INTEGER) - CAST(strftime('%s', opened_at) AS INTEGER) <= 48 * 3600
+  ORDER BY id;
+broken: |
+  SELECT id FROM tickets
+  WHERE resolved_at IS NOT NULL
+    AND julianday(date(resolved_at)) - julianday(date(opened_at)) <= 2
+  ORDER BY id;

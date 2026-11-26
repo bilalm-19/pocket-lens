@@ -1,0 +1,52 @@
+id: sql-026
+domain: sql
+split: test
+persona: terse-dev
+difficulty: hard
+subtopic: subqueries and CTEs
+prompt: orders(id, customer_id, order_date) dates 'YYYY-MM-DD'. customers whose first-ever order (across all years)
+  is in 2024 and whose next order (earliest order with a strictly later date than the first) is at most 30 days
+  after the first. next order may fall in 2025. cols customer_id, first_order, next_order. order by customer_id
+db_setup: |
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT);
+  INSERT INTO orders (customer_id, order_date) VALUES
+   (1,'2024-03-10'),(1,'2024-06-01'),(1,'2024-03-25'),
+   (2,'2023-11-20'),(2,'2024-01-05'),(2,'2024-01-15'),
+   (3,'2024-05-01'),(3,'2024-05-31'),
+   (4,'2024-07-01'),(4,'2024-08-01'),
+   (5,'2024-12-20'),(5,'2025-01-10'),
+   (6,'2024-02-02'),(6,'2024-02-02'),(6,'2024-03-20'),
+   (7,'2024-09-09'),
+   (8,'2025-02-01'),(8,'2025-02-05'),
+   (9,'2024-10-30'),(9,'2024-11-10'),(9,'2024-11-02');
+expect:
+  ordered: true
+  rows:
+  - [1, '2024-03-10', '2024-03-25']
+  - [3, '2024-05-01', '2024-05-31']
+  - [5, '2024-12-20', '2025-01-10']
+  - [9, '2024-10-30', '2024-11-02']
+reference: |
+  WITH f AS (
+    SELECT customer_id, MIN(order_date) AS first_order FROM orders GROUP BY customer_id
+  ), nx AS (
+    SELECT f.customer_id, f.first_order, MIN(o.order_date) AS next_order
+    FROM f JOIN orders o ON o.customer_id = f.customer_id AND o.order_date > f.first_order
+    GROUP BY f.customer_id, f.first_order
+  )
+  SELECT customer_id, first_order, next_order FROM nx
+  WHERE strftime('%Y', first_order) = '2024'
+    AND julianday(next_order) - julianday(first_order) <= 30
+  ORDER BY customer_id;
+broken: |
+  WITH f AS (
+    SELECT customer_id, MIN(order_date) AS first_order FROM orders
+    WHERE strftime('%Y', order_date) = '2024' GROUP BY customer_id
+  ), nx AS (
+    SELECT f.customer_id, f.first_order, MIN(o.order_date) AS next_order
+    FROM f JOIN orders o ON o.customer_id = f.customer_id AND o.order_date > f.first_order
+    GROUP BY f.customer_id, f.first_order
+  )
+  SELECT customer_id, first_order, next_order FROM nx
+  WHERE julianday(next_order) - julianday(first_order) <= 30
+  ORDER BY customer_id;

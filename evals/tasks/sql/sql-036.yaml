@@ -1,0 +1,36 @@
+id: sql-036
+domain: sql
+split: test
+persona: messy-typist
+difficulty: medium
+subtopic: set operations (union, except, intersect)
+prompt: need user ids of ppl who bought something in january 2025 AND also in february 2025 (both months, the year
+  matters). table purchases(id, user_id, purchased_at), purchased_at is like '2025-01-31 18:20:00' so theres a time
+  on it. one col user_id, each user once, sorted
+db_setup: |
+  CREATE TABLE purchases (id INTEGER PRIMARY KEY, user_id INTEGER, purchased_at TEXT);
+  INSERT INTO purchases (user_id, purchased_at) VALUES
+   (1,'2025-01-31 18:20:00'),(1,'2025-02-10 12:00:00'),
+   (2,'2025-01-05 09:00:00'),(2,'2025-02-28 21:00:00'),
+   (3,'2025-01-10 10:00:00'),(3,'2025-03-01 00:00:00'),
+   (4,'2024-02-14 11:00:00'),(4,'2025-01-20 15:00:00'),
+   (5,'2025-01-02 08:00:00'),(5,'2025-01-15 08:00:00'),(5,'2025-02-02 08:00:00'),
+   (6,'2025-02-01 00:00:00'),(6,'2025-01-01 00:00:00'),
+   (7,'2025-02-11 13:00:00'),(7,'2024-01-11 13:00:00');
+expect:
+  ordered: true
+  rows:
+  - [1]
+  - [2]
+  - [5]
+  - [6]
+reference: |
+  SELECT user_id FROM purchases WHERE strftime('%Y-%m', purchased_at) = '2025-01'
+  INTERSECT
+  SELECT user_id FROM purchases WHERE strftime('%Y-%m', purchased_at) = '2025-02'
+  ORDER BY user_id;
+broken: |
+  SELECT user_id FROM purchases WHERE purchased_at BETWEEN '2025-01-01' AND '2025-01-31'
+  INTERSECT
+  SELECT user_id FROM purchases WHERE purchased_at BETWEEN '2025-02-01' AND '2025-02-28'
+  ORDER BY user_id;

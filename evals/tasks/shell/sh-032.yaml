@@ -1,0 +1,59 @@
+id: sh-032
+domain: shell
+split: test
+persona: detailed-analyst
+difficulty: medium
+subtopic: "functions and positional parameters"
+prompt: |
+  Our deployment tooling keeps settings in INI files and I keep needing to pull one section out of them. Please write a
+  bash function `section NAME FILE` that prints the key=value lines belonging to the section whose header is exactly
+  `[NAME]` in FILE: every line after that header up to the next line starting with `[`, but without the header itself,
+  without blank lines, and without comment lines (lines starting with `;`). Section names must match exactly, so
+  `[database_replica]` is not the `database` section. Then use it on app.ini: print the database section, then a line
+  containing just `--`, then the cache section.
+files:
+  app.ini: |
+    ; app config
+    [server]
+    host=0.0.0.0
+    port=8080
+
+    [database]
+    host=db.internal
+    port=5432
+    ; credentials come from the vault
+    user=app
+
+    [cache]
+    backend=redis
+    ttl=300
+    [database_replica]
+    host=replica.internal
+    port=5433
+    [logging]
+    level=info
+expect:
+  stdout: |
+    host=db.internal
+    port=5432
+    user=app
+    --
+    backend=redis
+    ttl=300
+reference: |
+  section() {
+    awk -v want="[$1]" '
+      /^\[/ { in_s = ($0 == want); next }
+      in_s && $0 != "" && $0 !~ /^;/ { print }
+    ' "$2"
+  }
+  section database app.ini
+  echo "--"
+  section cache app.ini
+broken: |
+  section() {
+    sed -n "/^\[$1/,/^\[/p" "$2" | grep -v '^\[' | grep -v '^;' | grep -v '^$'
+  }
+  section database app.ini
+  echo "--"
+  section cache app.ini

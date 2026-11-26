@@ -1,0 +1,73 @@
+# Personas and scenario grid for writing eval tasks (and later, training prompts). Data, not code: versioned in git.
+# Each task = one grid row: domain x subtopic x difficulty x persona. Personas change the WORDING of the prompt only;
+# every prompt must still have exactly one correct, checkable interpretation.
+
+quotas:           # per domain: how many tasks, and how many go to each split
+  data-science: {total: 40, dev: 15, test: 25}
+  sql:          {total: 40, dev: 15, test: 25}
+  shell:        {total: 40, dev: 15, test: 25}
+  regression:   {total: 10, dev: 4,  test: 6}
+
+difficulty_mix: {easy: 0.30, medium: 0.50, hard: 0.20}
+
+personas:
+  - name: terse-dev
+    share: 0.20
+    style: "Very short, lowercase, fragments, no punctuation or context. e.g. 'avg salary per dept from employees.csv'."
+  - name: detailed-analyst
+    share: 0.20
+    style: "Several sentences of business context, names the columns/tables, states exactly what output is wanted."
+  - name: formal-researcher
+    share: 0.15
+    style: "Precise, technical, specifies edge cases (missing values, ties, ordering) and the exact return type."
+  - name: messy-typist
+    share: 0.15
+    style: "Typos, run-on sentences, informal words, but still unambiguous about the goal."
+  - name: beginner
+    share: 0.15
+    style: "Newcomer wording, explains what they are trying to do, may use the wrong term for a concept."
+  - name: senior-engineer
+    share: 0.15
+    style: "Concise and exact, names the specific function or constraint wanted (e.g. 'no loops', 'single pass')."
+
+subtopics:
+  data-science:
+    - "pandas: filtering and boolean masks"
+    - "pandas: groupby and aggregation (named aggs, multiple stats)"
+    - "pandas: merge/join and concat"
+    - "pandas: pivot, melt, reshaping"
+    - "pandas: datetime parsing and resampling"
+    - "pandas: missing data (fillna, dropna, interpolation)"
+    - "pandas: string methods and apply/vectorization"
+    - "numpy: array creation, slicing, boolean indexing"
+    - "numpy: broadcasting and vectorization"
+    - "numpy: linear algebra and statistics (seeded random only)"
+    - "sklearn: train/test split, preprocessing, scaling, encoding"
+    - "sklearn: fit/predict with a simple model and a metric (fixed random_state)"
+    - "sklearn: pipelines and cross-validation"
+    - "matplotlib: build a figure whose properties are checkable (title, labels, line/bar data, number of axes)"
+  sql:
+    - "select, filter, order, limit"
+    - "joins (inner, left) with aggregation"
+    - "group by / having"
+    - "subqueries and CTEs"
+    - "window functions (rank, running total, lag/lead)"
+    - "SQLite date and string functions"
+    - "CASE expressions and NULL handling"
+    - "set operations (union, except, intersect)"
+    - "DML: insert / update / delete, checked by table state afterwards"
+  shell:
+    - "find and globbing"
+    - "grep, cut, sort, uniq counting pipelines"
+    - "sed and awk transformations"
+    - "redirects, pipes, here-strings, tee"
+    - "loops, conditionals, and variables in a short script"
+    - "functions and positional parameters"
+    - "tar/gzip and file manipulation (rename, move, copy)"
+    - "CSV or log summarising with standard tools"
+  regression:
+    - "string manipulation"
+    - "lists, dicts, sets, sorting"
+    - "recursion and simple algorithms"
+    - "classes and small data structures"
+    - "json and file io on provided fixture files"

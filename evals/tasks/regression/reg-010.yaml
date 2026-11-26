@@ -1,0 +1,72 @@
+id: reg-010
+domain: regression
+split: test
+persona: formal-researcher
+difficulty: medium
+subtopic: "json and file io on provided fixture files"
+prompt: |
+  The file events.jsonl is in JSON Lines format: one JSON object per line, each with a string field "user" and an
+  optional numeric field "amount". Lines that are empty, consist only of whitespace, or are not valid JSON must be
+  skipped. For every user compute "count" (number of valid events for that user, including events without an
+  amount) and "total" (sum of amounts, where a missing amount counts as 0). Store the result in a dict named
+  summary mapping user -> {"count": int, "total": float}, and also write it to a file summary.json with
+  json.dump(summary, f, sort_keys=True, indent=2).
+files:
+  events.jsonl: |
+    {"user": "ana", "amount": 12.5}
+    {"user": "bob", "amount": 3}
+
+    {"user": "ana"}
+    not json at all
+    {"user": "cid", "amount": 0.25}
+
+    {"user": "bob", "amount": 4.5}
+    {"user": "ana", "amount": 7.5}
+    {"user": "bob"
+test: |
+  import json as _json
+  _exp = {"ana": {"count": 3, "total": 20.0}, "bob": {"count": 2, "total": 7.5}, "cid": {"count": 1, "total": 0.25}}
+  def _check(d):
+      assert set(d) == set(_exp), d
+      for _u, _v in _exp.items():
+          assert int(d[_u]["count"]) == _v["count"] and d[_u]["count"] == _v["count"], (_u, d[_u])
+          assert abs(float(d[_u]["total"]) - _v["total"]) < 1e-9, (_u, d[_u])
+  _check(summary)
+  with open("summary.json") as _f:
+      _text = _f.read()
+  _check(_json.loads(_text))
+  assert _text.index('"ana"') < _text.index('"bob"') < _text.index('"cid"')
+reference: |
+  import json
+  summary = {}
+  with open("events.jsonl") as f:
+      for line in f:
+          if not line.strip():
+              continue
+          try:
+              ev = json.loads(line)
+          except json.JSONDecodeError:
+              continue
+          s = summary.setdefault(ev["user"], {"count": 0, "total": 0.0})
+          s["count"] += 1
+          s["total"] += float(ev.get("amount", 0))
+  with open("summary.json", "w") as f:
+      json.dump(summary, f, sort_keys=True, indent=2)
+broken: |
+  import json
+  summary = {}
+  with open("events.jsonl") as f:
+      for line in f:
+          if not line.strip():
+              continue
+          try:
+              ev = json.loads(line)
+          except json.JSONDecodeError:
+              continue
+          if "amount" not in ev:
+              continue
+          s = summary.setdefault(ev["user"], {"count": 0, "total": 0.0})
+          s["count"] += 1
+          s["total"] += float(ev["amount"])
+  with open("summary.json", "w") as f:
+      json.dump(summary, f, sort_keys=True, indent=2)

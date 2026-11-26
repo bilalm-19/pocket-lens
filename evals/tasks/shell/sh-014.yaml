@@ -1,0 +1,69 @@
+id: sh-014
+domain: shell
+split: dev
+persona: detailed-analyst
+difficulty: hard
+subtopic: "tar/gzip and file manipulation (rename, move, copy)"
+prompt: |
+  The finance team sent us their quarterly export as a gzip-compressed tar archive, but the mail gateway only lets
+  text through, so it arrived base64-encoded in the file bundle.b64. Please decode it and unpack the archive into a new
+  directory called restore/ (so the archive's top-level folder ends up inside restore/). Then report on every .csv file
+  that came out of the archive, at any depth: print one line per CSV as `<path> <rows>`, where <path> is the path
+  relative to restore/ (for example export/q9/file.csv) and <rows> is the number of data rows, i.e. lines excluding the
+  single header line each CSV has. Sort these lines by path. Finish with a line `total <sum of all rows>`.
+files:
+  bundle.b64: |
+    H4sIAAAAAAAAA+2YTW+bQBCGffavWKlXoPsJ9bFKfewhrdT7FiaAYth0Weykv74Y4+Dajty0Bjvq
+    PELCHiN2rdl33tmFxwdj3fvJkNCGSKn23rB/bz8zGUrKQy7kOh7xMJwQNeisOurKaUvIGENdI7DJ
+    /5f5x0+f50GRDDHGOsGhlC/mn+3nn1El5ITQISazz3+e/3dk3q6A6W2trQO7eCKVXkBFNgsjIDdf
+    v5G7fB3J9BKIKYFkoBOwxJpVML30/JF/o9P/DzagBfxF/Q9phPV/DPr8l8ZBFbhHd/YxXl//m28R
+    1v8xuGVkpStSLcyKfIdY11VT4++Iy6CJW8jMOlCYJQTTmwzie5LmPwtDHmwe52WK9f+t0+u/tf0g
+    rpZnH+Ok/lV0oH8Rov7HINEOvNxB4enC1KWbcsqlT5lPhbfKkxScx3ig6HOcRV6q2/iHgG7DvLmO
+    PS58PvPaiuEJGnCF5eLa2OqfX1n/xyj2f2PQ51/bOMuXMMA6eHX+GeOCYf7H4DD/ZpGcuQs46f98
+    3/+54nj+MwrH/F/4rDF09mzorDP6Ns7U1v+jzufbsKCdz/PZ+ulL/y3kD+n1b8HVthxiB3BS/4zt
+    659yivofg17/FnRlyq5xlz7fCjrRhU4h6X4Idzr9lTVlSmKzMLVFxb9Nev1fbv/P5eH5n0D9j8IL
+    +3+56/87G3rpM/bbhn4TVs115FhA+Wx2JBzuvlzsxpsuIjEmy+N7ePJkEOGBAYIgCIIgyLn5BbtE
+    wp4AKAAA
+expect:
+  stdout: |
+    export/q1/sales.csv 4
+    export/q2/archive/old.csv 3
+    export/q2/returns.csv 2
+    export/q2/sales.csv 6
+    total 15
+  files:
+    restore/export/q1/sales.csv: |
+      date,item,amount
+      2024-01-03,widget,12.50
+      2024-01-17,gadget,8.00
+      2024-02-02,widget,12.50
+      2024-03-29,gizmo,30.25
+    restore/export/q2/returns.csv: |
+      date,item,reason
+      2024-04-20,gizmo,damaged
+      2024-06-02,widget,wrong colour
+    restore/export/README.md: |
+      # Export
+      Quarterly sales export. CSV files have one header row.
+reference: |
+  mkdir -p restore
+  base64 -d bundle.b64 | tar -xzf - -C restore
+  cd restore
+  total=0
+  while IFS= read -r f; do
+    rows=$(( $(wc -l < "$f") - 1 ))
+    echo "$f $rows"
+    total=$((total + rows))
+  done < <(find export -type f -name '*.csv' | sort)
+  echo "total $total"
+broken: |
+  mkdir -p restore
+  base64 -d bundle.b64 | tar -xzf - -C restore
+  cd restore
+  total=0
+  while IFS= read -r f; do
+    rows=$(wc -l < "$f")
+    echo "$f $rows"
+    total=$((total + rows))
+  done < <(find export -type f -name '*.csv' | sort)
+  echo "total $total"

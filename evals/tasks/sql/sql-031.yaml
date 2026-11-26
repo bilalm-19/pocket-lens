@@ -1,0 +1,42 @@
+id: sql-031
+domain: sql
+split: test
+persona: beginner
+difficulty: medium
+subtopic: SQLite date and string functions
+prompt: 'I need everyone''s age for a form. The table is patients(id, name, birth_date) and birth_date is text like
+  ''1990-06-30''. I want each patient''s age in whole years on the date 2025-06-30, the way people normally count
+  birthdays: you only get a year older once your birthday has actually arrived (someone born on 2025-06-30''s month
+  and day is already a year older that day). Columns: name, age. Any order.'
+db_setup: |
+  CREATE TABLE patients (id INTEGER PRIMARY KEY, name TEXT, birth_date TEXT);
+  INSERT INTO patients VALUES
+   (1,'Aldo','1950-07-10'),(2,'Bea','1990-06-30'),(3,'Cal','1990-07-01'),(4,'Dee','1992-02-29'),
+   (5,'Eko','2000-12-31'),(6,'Fia','2025-01-15'),(7,'Gus','1985-06-29'),(8,'Hu','1975-03-01'),
+   (9,'Ines','1960-06-30'),(10,'Jai','2004-07-15'),(11,'Kira','2000-06-30'),(12,'Lars','1951-07-01'),
+   (13,'Mona','1947-07-01');
+expect:
+  ordered: false
+  rows:
+  - [Aldo, 74]
+  - [Bea, 35]
+  - [Cal, 34]
+  - [Dee, 33]
+  - [Eko, 24]
+  - [Fia, 0]
+  - [Gus, 40]
+  - [Hu, 50]
+  - [Ines, 65]
+  - [Jai, 20]
+  - [Kira, 25]
+  - [Lars, 73]
+  - [Mona, 77]
+reference: |
+  SELECT name,
+    CAST(strftime('%Y', '2025-06-30') AS INTEGER) - CAST(strftime('%Y', birth_date) AS INTEGER)
+    - (strftime('%m-%d', '2025-06-30') < strftime('%m-%d', birth_date)) AS age
+  FROM patients;
+broken: |
+  SELECT name,
+    CAST((julianday('2025-06-30') - julianday(birth_date)) / 365 AS INTEGER) AS age
+  FROM patients;

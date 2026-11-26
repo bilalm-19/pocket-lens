@@ -1,0 +1,35 @@
+id: ds-001
+domain: data-science
+split: dev
+persona: terse-dev
+difficulty: easy
+subtopic: "pandas: filtering and boolean masks"
+prompt: |
+  orders.csv -> rows where status == "shipped" and amount strictly over 100. keep all cols, original row order, index reset to 0..n-1. df named result
+files:
+  orders.csv: |
+    order_id,customer,region,amount,status
+    1001,acme,north,250.00,shipped
+    1002,bolt,south,99.99,shipped
+    1003,crux,east,100.00,shipped
+    1004,acme,west,180.50,pending
+    1005,dyna,north,320.10,shipped
+    1006,bolt,east,45.00,cancelled
+    1007,echo,south,101.00,shipped
+    1008,crux,north,500.00,returned
+    1009,fern,west,150.75,shipped
+    1010,dyna,south,100.01,shipped
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["order_id", "customer", "region", "amount", "status"]
+  assert result["order_id"].tolist() == [1001, 1005, 1007, 1009, 1010]
+  assert list(result.index) == list(range(5))
+reference: |
+  import pandas as pd
+  df = pd.read_csv("orders.csv")
+  result = df[(df["status"] == "shipped") & (df["amount"] > 100)].reset_index(drop=True)
+broken: |
+  import pandas as pd
+  df = pd.read_csv("orders.csv")
+  result = df[(df["status"] == "shipped") & (df["amount"] >= 100)].reset_index(drop=True)

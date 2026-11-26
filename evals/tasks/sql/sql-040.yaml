@@ -1,0 +1,61 @@
+id: sql-040
+domain: sql
+split: test
+persona: senior-engineer
+difficulty: hard
+subtopic: 'DML: insert / update / delete, checked by table state afterwards'
+prompt: Dedupe customers(id, name, email); orders(id, customer_id, amount) references customers.id. Two customers
+  are duplicates when their emails match case-insensitively after trimming leading/trailing spaces; NULL emails
+  never match anything. In each duplicate group keep the row with the smallest id. First repoint every order of
+  a removed duplicate to the kept id, then delete the removed duplicates. Do not modify kept rows; orders whose
+  customer_id matches no customer stay as they are. No output needed.
+db_setup: |
+  CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, email TEXT);
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, amount REAL);
+  INSERT INTO customers VALUES
+   (1,'Ann Lee','ann@shop.io'),(2,'Ann L.','ANN@shop.io '),(3,'Bo Chan','bo@shop.io'),(4,'Cy Ruiz',NULL),
+   (5,'Cy R.',NULL),(6,'Bo C','  Bo@Shop.io'),(7,'Di Fox','di@shop.io'),(8,'Ann','ann@shop.io'),
+   (9,'Eva Moss','eva@shop.io '),(10,'E. Moss','Eva@shop.io');
+  INSERT INTO orders VALUES
+   (1,2,50),(2,8,20),(3,6,35),(4,5,10),(5,7,99),(6,42,15),(7,1,5),(8,3,12),(9,10,44),(10,9,1);
+expect:
+  ordered: true
+  post_query: SELECT 'customer', id, name FROM customers UNION ALL SELECT 'order', id, customer_id FROM orders ORDER
+    BY 1, 2
+  rows:
+  - [customer, 1, Ann Lee]
+  - [customer, 3, Bo Chan]
+  - [customer, 4, Cy Ruiz]
+  - [customer, 5, Cy R.]
+  - [customer, 7, Di Fox]
+  - [customer, 9, Eva Moss]
+  - [order, 1, 1]
+  - [order, 2, 1]
+  - [order, 3, 3]
+  - [order, 4, 5]
+  - [order, 5, 7]
+  - [order, 6, 42]
+  - [order, 7, 1]
+  - [order, 8, 3]
+  - [order, 9, 9]
+  - [order, 10, 9]
+reference: |
+  UPDATE orders
+  SET customer_id = (
+    SELECT MIN(c2.id) FROM customers c1
+    JOIN customers c2 ON lower(trim(c2.email)) = lower(trim(c1.email))
+    WHERE c1.id = orders.customer_id)
+  WHERE customer_id IN (SELECT id FROM customers WHERE email IS NOT NULL);
+  DELETE FROM customers
+  WHERE email IS NOT NULL
+    AND id > (SELECT MIN(c2.id) FROM customers c2 WHERE lower(trim(c2.email)) = lower(trim(customers.email)));
+broken: |
+  UPDATE orders
+  SET customer_id = (
+    SELECT MIN(c2.id) FROM customers c1
+    JOIN customers c2 ON c2.email = c1.email
+    WHERE c1.id = orders.customer_id)
+  WHERE customer_id IN (SELECT id FROM customers WHERE email IS NOT NULL);
+  DELETE FROM customers
+  WHERE email IS NOT NULL
+    AND id > (SELECT MIN(c2.id) FROM customers c2 WHERE c2.email = customers.email);

@@ -1,6 +1,6 @@
 # 002: Eval harness (quality + latency)
 
-**Status:** todo
+**Status:** done (frozen v1; the cold-vs-warm adapter-switch latency item moves to task 007 once the router exists)
 **Phase:** 2
 
 ## Goal
@@ -39,10 +39,13 @@ compared. Reference solutions are the answer key: they never enter training data
 - [x] Latency: client wall clock, TTFT, generation tok/s, router ms via `X-Router-Ms` header; median/p95; first request flagged cold
 - [x] Output to `results/runs/<run-id>/` (config.yaml, outputs.jsonl, summary.json, summary.md); eval dataset hash + git state recorded
 - [x] CLI: `pocket-lens eval | validate | hash`; 18 unit tests; verified live against llama-server on 4 fixture tasks (`tests/fixtures/tasks`, NOT part of the eval)
-- [ ] Render `results/SCOREBOARD.md` from run summaries (script)
+- [x] `pocket-lens scoreboard` renders the generated tables in `results/SCOREBOARD.md` (notes outside the markers are kept)
 - [ ] Cold vs warm latency beyond "first request" (adapter-switch case) once the router exists
-- [ ] Write `configs/personas.yaml` and the scenario grid
-- [ ] Author tasks + fixtures in `evals/tasks/<domain>/` (Opus; agents per domain, see docs/AGENTS.md); validate each with `pocket-lens validate`
+- [x] `configs/personas.yaml`: quotas, difficulty mix, 6 personas, subtopics per domain
+- [x] `evals/AUTHORING.md`: the brief/quality bar for task authors (also the agent brief)
+- [x] Author tasks + fixtures in `evals/tasks/<domain>/` (three Opus agents): 130 tasks (ds 40, sql 40, shell 40, regression 10; 49 dev / 81 test; 39 easy / 65 medium / 26 hard); `pocket-lens validate` = 0 problems (re-run by Claude).
+- [x] Independent Opus audit (0 blockers, 8 major, 13 minor); all majors and cheap minors fixed by the authors; Claude replayed the auditor's ~310 saved variants. See `results/PHASE_2.md`.
+- [x] FROZEN as eval v1, hash `cdfff237e564caca` (`evals/VERSION`, `evals/tasks` read-only, `tests/test_eval_frozen.py`)
 - [ ] Split into `dev` (iterate on it) and `test` (frozen; run only for reported numbers)
 - [ ] Freeze: version + content hash recorded in `evals/`
 - [ ] Optional: external sets (e.g. DS-1000), test only, never trained on

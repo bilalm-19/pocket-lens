@@ -1,0 +1,40 @@
+id: sh-001
+domain: shell
+split: dev
+persona: terse-dev
+difficulty: easy
+subtopic: "find and globbing"
+prompt: "list every regular file under etc/ (recursive) whose name ends exactly in .conf, case-sensitive. one path per line like etc/db/pg.conf, sorted"
+files:
+  etc/app.conf: |
+    name=app
+  etc/app.conf.bak: |
+    name=app-old
+  etc/README.txt: |
+    config lives here
+  etc/conf.txt: |
+    not a conf file
+  etc/legacy.CONF: |
+    upper case extension, skip
+  etc/nginx/site.conf: |
+    server { listen 80; }
+  etc/nginx/site.conf.disabled: |
+    server { listen 8080; }
+  etc/nginx/mime.types: |
+    text/html html
+  etc/db/pg.conf: |
+    port=5432
+  etc/db/notes/replica.conf: |
+    host=replica1
+  etc/db/notes/myconf: |
+    no extension
+expect:
+  stdout: |
+    etc/app.conf
+    etc/db/notes/replica.conf
+    etc/db/pg.conf
+    etc/nginx/site.conf
+reference: |
+  find etc -type f -name '*.conf' | sort
+broken: |
+  find etc -type f -name '*conf*' | sort

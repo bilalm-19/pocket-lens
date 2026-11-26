@@ -1,0 +1,45 @@
+id: sh-026
+domain: shell
+split: test
+persona: messy-typist
+difficulty: medium
+subtopic: "redirects, pipes, here-strings, tee"
+prompt: |
+  so build.log has the output of todays build and i want the lines that have "error:" in them (lowercase, exactly
+  that with the colon) to go to 2 places at once: errors.txt (fresh file, just todays errors) AND tacked onto the end
+  of history.txt which already has older errors in it that MUST NOT get wiped. keep the lines in the order they were
+  in build.log. then print only the number of error lines found today, nothing else on stdout
+files:
+  build.log: |
+    [1/6] compiling core.c
+    core.c:41: warning: unused variable 'tmp'
+    [2/6] compiling net.c
+    net.c:88: error: 'sock' undeclared
+    [3/6] compiling ui.c
+    ui.c:12: Error: header not found (vendor style, not counted)
+    ui.c:19: error: expected ';' before '}'
+    [4/6] linking
+    ld: error: undefined reference to 'net_init'
+    errors: 3 (summary line)
+  history.txt: |
+    2024-05-01 db.c:7: error: unknown type 'u64'
+    2024-05-03 ld: error: duplicate symbol main
+expect:
+  stdout: "3"
+  files:
+    errors.txt: |
+      net.c:88: error: 'sock' undeclared
+      ui.c:19: error: expected ';' before '}'
+      ld: error: undefined reference to 'net_init'
+    history.txt: |
+      2024-05-01 db.c:7: error: unknown type 'u64'
+      2024-05-03 ld: error: duplicate symbol main
+      net.c:88: error: 'sock' undeclared
+      ui.c:19: error: expected ';' before '}'
+      ld: error: undefined reference to 'net_init'
+reference: |
+  grep -F 'error:' build.log | tee errors.txt >> history.txt
+  wc -l < errors.txt
+broken: |
+  grep -F 'error:' build.log | tee errors.txt history.txt > /dev/null
+  wc -l < errors.txt

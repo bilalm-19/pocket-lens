@@ -1,0 +1,62 @@
+id: sql-009
+domain: sql
+split: dev
+persona: senior-engineer
+difficulty: hard
+subtopic: window functions (rank, running total, lag/lead)
+prompt: 'receipts(id, store, sold_on, amount); sold_on is an ISO date ''YYYY-MM-DD'', several receipts per store
+  per day, days with no sales are simply absent. Output one row per (store, day with sales): store, day, day_total
+  (sum of that day''s receipts), trailing_7d = sum of day totals for that store over the calendar window [day -
+  6 days, day] inclusive. It is a calendar window, not ''last 7 rows''; missing days contribute nothing. Order by
+  store, day.'
+db_setup: |
+  CREATE TABLE receipts (id INTEGER PRIMARY KEY, store TEXT, sold_on TEXT, amount REAL);
+  INSERT INTO receipts (store, sold_on, amount) VALUES
+   ('downtown','2025-03-01',120),('downtown','2025-03-01',80),('downtown','2025-03-02',50),
+   ('downtown','2025-03-04',200),('downtown','2025-03-08',40),('downtown','2025-03-08',60),
+   ('downtown','2025-03-09',30),('downtown','2025-03-15',500),('downtown','2025-03-16',25),
+   ('downtown','2025-03-22',100),('downtown','2025-03-23',10),('downtown','2025-03-23',15),
+   ('harbor','2025-03-01',300),('harbor','2025-03-03',45),('harbor','2025-03-06',70),('harbor','2025-03-06',30),
+   ('harbor','2025-03-07',90),('harbor','2025-03-08',20),('harbor','2025-03-09',15),('harbor','2025-03-10',60),
+   ('harbor','2025-03-11',5),('harbor','2025-03-20',200),('harbor','2025-03-27',35),('harbor','2025-03-28',12.5);
+expect:
+  ordered: true
+  rows:
+  - [downtown, '2025-03-01', 200, 200]
+  - [downtown, '2025-03-02', 50, 250]
+  - [downtown, '2025-03-04', 200, 450]
+  - [downtown, '2025-03-08', 100, 350]
+  - [downtown, '2025-03-09', 30, 330]
+  - [downtown, '2025-03-15', 500, 530]
+  - [downtown, '2025-03-16', 25, 525]
+  - [downtown, '2025-03-22', 100, 125]
+  - [downtown, '2025-03-23', 25, 125]
+  - [harbor, '2025-03-01', 300, 300]
+  - [harbor, '2025-03-03', 45, 345]
+  - [harbor, '2025-03-06', 100, 445]
+  - [harbor, '2025-03-07', 90, 535]
+  - [harbor, '2025-03-08', 20, 255]
+  - [harbor, '2025-03-09', 15, 270]
+  - [harbor, '2025-03-10', 60, 285]
+  - [harbor, '2025-03-11', 5, 290]
+  - [harbor, '2025-03-20', 200, 200]
+  - [harbor, '2025-03-27', 35, 35]
+  - [harbor, '2025-03-28', 12.5, 47.5]
+reference: |
+  WITH d AS (
+    SELECT store, sold_on AS day, SUM(amount) AS day_total
+    FROM receipts GROUP BY store, sold_on
+  )
+  SELECT store, day, day_total,
+    SUM(day_total) OVER (PARTITION BY store ORDER BY julianday(day)
+                         RANGE BETWEEN 6 PRECEDING AND CURRENT ROW) AS trailing_7d
+  FROM d ORDER BY store, day;
+broken: |
+  WITH d AS (
+    SELECT store, sold_on AS day, SUM(amount) AS day_total
+    FROM receipts GROUP BY store, sold_on
+  )
+  SELECT store, day, day_total,
+    SUM(day_total) OVER (PARTITION BY store ORDER BY day
+                         ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS trailing_7d
+  FROM d ORDER BY store, day;

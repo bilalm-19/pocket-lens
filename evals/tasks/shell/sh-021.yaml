@@ -1,0 +1,39 @@
+id: sh-021
+domain: shell
+split: test
+persona: beginner
+difficulty: medium
+subtopic: "grep, cut, sort, uniq counting pipelines"
+prompt: |
+  Hello! I have a list of people in contacts.txt, one per line, written as `Name Surname <email>`. I'd like to see
+  which email "websites" (I think they're called domains, the part after the @) my contacts use and how many people use
+  each one. Some emails were typed with capital letters, like Gmail.COM, and those should count as the same domain as
+  gmail.com. Can you print each domain in lowercase followed by a space and the number of people, most used domain
+  first, and if two domains have the same number put them in alphabetical order?
+files:
+  contacts.txt: |
+    Ana Ruiz <ana.ruiz@gmail.com>
+    Ben Okafor <ben@Proton.me>
+    Chen Wei <chen.wei@uni-hamburg.de>
+    Dana Levi <dana@GMAIL.com>
+    Eitan Bar <eitan@proton.me>
+    Femi Ade <femi.ade@yahoo.co.uk>
+    Gita Rao <gita@outlook.com>
+    Hugo Marti <hugo@Outlook.com>
+    Ines Sousa <ines@gmail.com>
+    Jon Snow <jon@proton.ME>
+    Kofi Mensah <kofi@yahoo.co.uk>
+    Lena Fischer <lena@uni-hamburg.de>
+    Mia Ivers <mia.ivers@zoho.eu>
+expect:
+  stdout: |
+    gmail.com 3
+    proton.me 3
+    outlook.com 2
+    uni-hamburg.de 2
+    yahoo.co.uk 2
+    zoho.eu 1
+reference: |
+  sed 's/.*@\(.*\)>.*/\1/' contacts.txt | tr 'A-Z' 'a-z' | sort | uniq -c | sort -k1,1nr -k2,2 | awk '{print $2, $1}'
+broken: |
+  sed 's/.*@\(.*\)>.*/\1/' contacts.txt | sort | uniq -c | sort -k1,1nr -k2,2 | awk '{print $2, $1}'

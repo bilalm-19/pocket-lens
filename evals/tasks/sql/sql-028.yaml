@@ -1,0 +1,49 @@
+id: sql-028
+domain: sql
+split: test
+persona: detailed-analyst
+difficulty: medium
+subtopic: window functions (rank, running total, lag/lead)
+prompt: 'For the merchandising meeting I need the top-2 products by revenue within each category. The sales table
+  is sales(id, category, product, amount), with many rows per product; a product''s revenue is the sum of its amounts.
+  Rank products within their category by revenue, highest first, using sports-standings style ranking: tied products
+  share the same rank and the next rank is skipped (1, 1, 3). Keep every product whose rank is 1 or 2. Columns:
+  category, product, revenue, rank. Row order doesn''t matter.'
+db_setup: |
+  CREATE TABLE sales (id INTEGER PRIMARY KEY, category TEXT, product TEXT, amount REAL);
+  INSERT INTO sales (category, product, amount) VALUES
+   ('snacks','chips',30),('snacks','chips',20),('snacks','pretzels',40),('snacks','nuts',25),('snacks','nuts',15),
+   ('snacks','popcorn',10),
+   ('drinks','cola',35),('drinks','cola',25),('drinks','tea',60),('drinks','juice',55),('drinks','water',5),
+   ('frozen','pizza',90),('frozen','peas',15),
+   ('bakery','bagel',12),('bakery','croissant',18),('bakery','muffin',9),('bakery','bagel',6);
+expect:
+  ordered: false
+  rows:
+  - [bakery, bagel, 18, 1]
+  - [bakery, croissant, 18, 1]
+  - [drinks, cola, 60, 1]
+  - [drinks, tea, 60, 1]
+  - [frozen, pizza, 90, 1]
+  - [frozen, peas, 15, 2]
+  - [snacks, chips, 50, 1]
+  - [snacks, nuts, 40, 2]
+  - [snacks, pretzels, 40, 2]
+reference: |
+  WITH rev AS (
+    SELECT category, product, SUM(amount) AS revenue FROM sales GROUP BY category, product
+  ), r AS (
+    SELECT category, product, revenue,
+           RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk
+    FROM rev
+  )
+  SELECT category, product, revenue, rnk FROM r WHERE rnk <= 2;
+broken: |
+  WITH rev AS (
+    SELECT category, product, SUM(amount) AS revenue FROM sales GROUP BY category, product
+  ), r AS (
+    SELECT category, product, revenue,
+           DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk
+    FROM rev
+  )
+  SELECT category, product, revenue, rnk FROM r WHERE rnk <= 2;

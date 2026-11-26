@@ -1,5 +1,6 @@
 # Eval run config: any OpenAI-compatible endpoint. Same settings must be used for base, mixed and routed.
 name: base-q4km
+system: base   # base | mixed | routed
 endpoint: http://localhost:8099/v1
 model: qwen3.5-4b
 temperature: 0.0

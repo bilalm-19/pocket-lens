@@ -1,0 +1,51 @@
+id: ds-008
+domain: data-science
+split: test
+persona: terse-dev
+difficulty: medium
+subtopic: "pandas: merge/join and concat"
+prompt: |
+  stack jan.csv feb.csv mar.csv into one df `result`. add col month = "jan"/"feb"/"mar" per source file. jan rows first then feb then mar, file order within each. only feb has discount col, missing discount -> 0.0. cols: sku, qty, discount, month. index 0..n-1
+files:
+  jan.csv: |
+    sku,qty
+    a,3
+    b,5
+  feb.csv: |
+    sku,qty,discount
+    a,2,0.1
+    c,7,0.0
+    b,1,0.25
+  mar.csv: |
+    sku,qty
+    c,4
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["sku", "qty", "discount", "month"]
+  assert list(result.index) == list(range(6))
+  assert [str(s) for s in result["sku"]] == ["a", "b", "a", "c", "b", "c"]
+  assert result["qty"].tolist() == [3, 5, 2, 7, 1, 4]
+  assert [str(m) for m in result["month"]] == ["jan", "jan", "feb", "feb", "feb", "mar"]
+  _d = [float(x) for x in result["discount"]]
+  assert all(abs(a - b) < 1e-9 for a, b in zip(_d, [0.0, 0.0, 0.1, 0.0, 0.25, 0.0]))
+reference: |
+  import pandas as pd
+  parts = []
+  for m in ["jan", "feb", "mar"]:
+      part = pd.read_csv(f"{m}.csv")
+      part["month"] = m
+      parts.append(part)
+  result = pd.concat(parts, ignore_index=True)
+  result["discount"] = result["discount"].fillna(0.0)
+  result = result[["sku", "qty", "discount", "month"]]
+broken: |
+  import pandas as pd
+  parts = []
+  for m in ["jan", "feb", "mar"]:
+      part = pd.read_csv(f"{m}.csv")
+      part["month"] = m
+      parts.append(part)
+  result = pd.concat(parts)
+  result["discount"] = result["discount"].fillna(0.0)
+  result = result[["sku", "qty", "discount", "month"]]

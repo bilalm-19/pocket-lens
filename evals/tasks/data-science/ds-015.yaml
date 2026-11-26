@@ -1,0 +1,40 @@
+id: ds-015
+domain: data-science
+split: test
+persona: terse-dev
+difficulty: medium
+subtopic: "pandas: datetime parsing and resampling"
+prompt: |
+  steps.csv (date, steps). mean steps per weekday -> Series `result`, index = full weekday names in calendar order Monday..Sunday (not alphabetical), float values
+files:
+  steps.csv: |
+    date,steps
+    2024-07-10,10000
+    2024-07-01,8000
+    2024-07-02,5000
+    2024-07-03,12000
+    2024-07-04,3000
+    2024-07-05,9000
+    2024-07-06,15000
+    2024-07-07,2000
+    2024-07-08,6000
+    2024-07-09,5500
+    2024-07-11,4000
+    2024-07-12,9500
+    2024-07-13,13000
+    2024-07-14,2600
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.Series)
+  assert [str(i) for i in result.index] == ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+  _exp = [7000, 5250, 11000, 3500, 9250, 14000, 2300]
+  assert all(abs(float(a) - b) < 1e-9 for a, b in zip(result.tolist(), _exp))
+reference: |
+  import pandas as pd
+  df = pd.read_csv("steps.csv", parse_dates=["date"])
+  order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+  result = df.groupby(df["date"].dt.day_name())["steps"].mean().reindex(order).astype(float)
+broken: |
+  import pandas as pd
+  df = pd.read_csv("steps.csv", parse_dates=["date"])
+  result = df.groupby(df["date"].dt.day_name())["steps"].mean().astype(float)

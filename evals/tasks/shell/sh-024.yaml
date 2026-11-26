@@ -1,0 +1,66 @@
+id: sh-024
+domain: shell
+split: test
+persona: senior-engineer
+difficulty: hard
+subtopic: "sed and awk transformations"
+prompt: |
+  inventory.txt holds records separated by one blank line; each record has lines `key: value` (exactly one space
+  after the colon) with keys name, qty, price in arbitrary order; qty may be absent (treat as 0). Values of name may
+  contain spaces. Write inventory.csv: header `name,qty,price,total`, then one row per record with qty as an integer,
+  price and total (qty*price) with %.2f, rows sorted by total descending, ties by name ascending (C byte order).
+  Print nothing.
+files:
+  inventory.txt: |
+    name: bolt M6
+    qty: 120
+    price: 0.15
+
+    price: 2.50
+    name: hinge
+    qty: 8
+
+    name: sealant tube
+    price: 6.40
+
+    qty: 3
+    name: router bit
+    price: 19.99
+
+    name: washer
+    qty: 500
+    price: 0.02
+
+    price: 0.25
+    qty: 40
+    name: anchor
+expect:
+  files:
+    inventory.csv: |
+      name,qty,price,total
+      router bit,3,19.99,59.97
+      hinge,8,2.50,20.00
+      bolt M6,120,0.15,18.00
+      anchor,40,0.25,10.00
+      washer,500,0.02,10.00
+      sealant tube,0,6.40,0.00
+reference: |
+  {
+    echo "name,qty,price,total"
+    awk 'BEGIN { RS = ""; FS = "\n" }
+    {
+      delete r
+      for (i = 1; i <= NF; i++) { p = index($i, ": "); r[substr($i, 1, p - 1)] = substr($i, p + 2) }
+      q = ("qty" in r) ? r["qty"] + 0 : 0
+      printf "%s,%d,%.2f,%.2f\n", r["name"], q, r["price"], q * r["price"]
+    }' inventory.txt | LC_ALL=C sort -t, -k4,4nr -k1,1
+  } > inventory.csv
+broken: |
+  {
+    echo "name,qty,price,total"
+    awk 'BEGIN { RS = ""; FS = "\n" }
+    {
+      split($1, a, ": "); split($2, b, ": "); split($3, c, ": ")
+      printf "%s,%d,%.2f,%.2f\n", a[2], b[2], c[2], b[2] * c[2]
+    }' inventory.txt | LC_ALL=C sort -t, -k4,4nr -k1,1
+  } > inventory.csv

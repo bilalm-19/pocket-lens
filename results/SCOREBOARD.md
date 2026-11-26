@@ -1,24 +1,13 @@
 # Scoreboard
 
-The one table to cite. Every row links to a run in `results/runs/`. Frozen `test` split unless marked `dev`.
-All systems use the same base, prompts, sampling, seed and quantization.
+The one table to cite. Generated from `results/runs/*/summary.json` by `pocket-lens scoreboard` (default: frozen `test`
+split only). Only runs with the same eval hash are comparable. All systems use the same base, prompts, sampling, seed and
+quantization. The systems being compared: `base` (untuned), `mixed` (one adapter on all data), `routed` (per-domain adapters).
 
-## Quality (pass@1, with 95% CI)
-
-| System | data-science | sql | shell | regression | overall |
-|--------|--------------|-----|-------|------------|---------|
-| base | | | | | |
-| mixed (1 adapter, all data) | | | | | |
-| routed (per-domain adapters) | | | | | |
-
-## Latency (request in -> last token out, includes router)
-
-| System | total median | total p95 | router ms | TTFT | tok/s | VRAM |
-|--------|--------------|-----------|-----------|------|-------|------|
-| base | | | n/a | | | |
-| mixed | | | n/a | | | |
-| routed | | | | | | |
+<!-- BEGIN GENERATED -->
+_No runs yet._
+<!-- END GENERATED -->
 
 Router accuracy (separate): _not measured yet_
 
-Notes (including things that did not help):
+## Notes (including things that did not help)

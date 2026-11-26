@@ -1,0 +1,67 @@
+id: sh-033
+domain: shell
+split: test
+persona: beginner
+difficulty: hard
+subtopic: "functions and positional parameters"
+prompt: |
+  I want to show the structure of my project folder proj/ in a README, kind of like a family tree. My computer doesn't
+  have the `tree` program, so I think I need a bash function that calls itself for each subfolder (I believe that's
+  called recursion?), passing along the folder and how far to indent. This is the exact output I want:
+  - first line is just `proj/`
+  - then everything inside proj/, where each level deeper is indented by 2 more spaces (things directly inside proj/
+    get 2 spaces, things inside those folders get 4, and so on)
+  - folder names end with `/`, file names don't
+  - a folder's contents come right below the folder's own line, before the next item of the same level
+  - inside each folder the items are sorted by name in plain C byte order (capital letters before lowercase, files
+    and folders mixed together)
+  - hidden things (names starting with a dot) and everything inside them are left out
+files:
+  proj/README.md: "# proj\n"
+  proj/Makefile: "all:\n"
+  proj/docs/guide.md: "guide\n"
+  proj/src/main.c: "int main(void){return 0;}\n"
+  proj/src/util/str.c: "/* str */\n"
+  proj/src/util/Str.h: "/* header */\n"
+  proj/src/.cache/obj.o: "obj\n"
+  proj/src-old/main.c: "old\n"
+  proj/.git/config: "[core]\n"
+  proj/.env: "SECRET=1\n"
+expect:
+  stdout: |
+    proj/
+      Makefile
+      README.md
+      docs/
+        guide.md
+      src/
+        main.c
+        util/
+          Str.h
+          str.c
+      src-old/
+        main.c
+reference: |
+  show_tree() {
+    local dir=$1 indent=$2 entry name
+    for entry in "$dir"/*; do
+      [[ -e $entry ]] || continue
+      name=${entry##*/}
+      if [[ -d $entry ]]; then
+        echo "${indent}${name}/"
+        show_tree "$entry" "$indent  "
+      else
+        echo "${indent}${name}"
+      fi
+    done
+  }
+  echo "proj/"
+  show_tree proj "  "
+broken: |
+  echo "proj/"
+  find proj -mindepth 1 -not -path '*/.*' | sort | while IFS= read -r p; do
+    rel=${p#proj/}
+    slashes=${rel//[^\/]/}
+    indent=$(printf '%*s' $(( (${#slashes} + 1) * 2 )) '')
+    if [[ -d $p ]]; then echo "${indent}${p##*/}/"; else echo "${indent}${p##*/}"; fi
+  done

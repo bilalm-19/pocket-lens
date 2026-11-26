@@ -1,0 +1,54 @@
+id: sql-007
+domain: sql
+split: dev
+persona: detailed-analyst
+difficulty: hard
+subtopic: subqueries and CTEs
+prompt: 'For the regional sales review I need the top customer in each region. Tables: customers(id, name, region)
+  and orders(id, customer_id, order_date, amount, status). Only orders with status = ''completed'' count towards
+  a customer''s total; cancelled ones are ignored. For each region, find the customer(s) with the highest total
+  completed amount. If several customers in a region tie for the highest total, list all of them. Regions where
+  nobody has a completed order should not appear. Return region, customer name, and total completed amount, ordered
+  by region ascending and then customer name ascending.'
+db_setup: |
+  CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, region TEXT);
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+  INSERT INTO customers VALUES
+   (1,'Ava','north'),(2,'Ben','north'),(3,'Cara','north'),(4,'Dev','south'),(5,'Eli','south'),
+   (6,'Fay','east'),(7,'Gus','east'),(8,'Hal','west'),(9,'Ida','south');
+  INSERT INTO orders VALUES
+   (1,1,'2025-01-04',100,'completed'),(2,1,'2025-02-11',250,'completed'),
+   (3,2,'2025-01-09',300,'completed'),(4,2,'2025-03-02',200,'cancelled'),
+   (5,3,'2025-02-20',350,'completed'),
+   (6,4,'2025-01-15',120,'completed'),(7,4,'2025-03-18',80,'completed'),
+   (8,5,'2025-02-01',150,'completed'),(9,5,'2025-02-25',400,'cancelled'),
+   (10,6,'2025-01-30',500,'completed'),
+   (11,7,'2025-02-14',499.5,'completed'),(12,7,'2025-03-09',100,'cancelled'),
+   (13,8,'2025-01-22',700,'cancelled');
+expect:
+  ordered: true
+  rows:
+  - [east, Fay, 500]
+  - [north, Ava, 350]
+  - [north, Cara, 350]
+  - [south, Dev, 200]
+reference: |
+  WITH totals AS (
+    SELECT c.region, c.name, SUM(o.amount) AS total
+    FROM customers c JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'
+    GROUP BY c.id, c.region, c.name
+  ), best AS (
+    SELECT region, MAX(total) AS top FROM totals GROUP BY region
+  )
+  SELECT t.region, t.name, t.total
+  FROM totals t JOIN best b ON b.region = t.region AND b.top = t.total
+  ORDER BY t.region, t.name;
+broken: |
+  WITH totals AS (
+    SELECT c.region, c.name, SUM(o.amount) AS total
+    FROM customers c JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'
+    GROUP BY c.id, c.region, c.name
+  )
+  SELECT region, name, MAX(total) AS total
+  FROM totals GROUP BY region
+  ORDER BY region, name;

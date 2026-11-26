@@ -1,0 +1,64 @@
+id: ds-009
+domain: data-science
+split: test
+persona: detailed-analyst
+difficulty: hard
+subtopic: "pandas: merge/join and concat"
+prompt: |
+  I'm doing a quick execution-quality check on our trades. trades.csv has trade_id, ts, ticker, price and
+  quotes.csv has ts, ticker, bid, ask (ts columns are timestamps like "2024-03-01 09:30:05"). For every trade I
+  need the quote that was in force at the time: the most recent quote for the SAME ticker whose timestamp is at or
+  before the trade's timestamp (a quote with exactly the same timestamp counts). Never use a quote from after the
+  trade. If a ticker has no quote yet at that moment, bid and ask should be NaN. Then add mid = (bid + ask) / 2.
+  Please give me a DataFrame named result with exactly the columns trade_id, ticker, price, bid, ask, mid, one row
+  per trade, sorted by trade_id ascending, with a fresh 0..n-1 index.
+files:
+  quotes.csv: |
+    ts,ticker,bid,ask
+    2024-03-01 09:30:00,AAA,10.00,10.10
+    2024-03-01 09:30:00,BBB,50.00,50.20
+    2024-03-01 09:30:04,AAA,10.05,10.15
+    2024-03-01 09:30:09,BBB,50.10,50.30
+    2024-03-01 09:30:10,AAA,10.20,10.30
+    2024-03-01 09:30:12,CCC,7.00,7.04
+  trades.csv: |
+    trade_id,ts,ticker,price
+    4,2024-03-01 09:30:09,AAA,10.16
+    1,2024-03-01 09:30:03,AAA,10.08
+    6,2024-03-01 09:30:10,BBB,50.15
+    2,2024-03-01 09:30:08,BBB,50.25
+    5,2024-03-01 09:30:11,CCC,7.02
+    3,2024-03-01 09:30:04,AAA,10.12
+test: |
+  import math as _m
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["trade_id", "ticker", "price", "bid", "ask", "mid"]
+  assert result["trade_id"].tolist() == [1, 2, 3, 4, 5, 6]
+  assert list(result.index) == list(range(6))
+  assert [str(t) for t in result["ticker"]] == ["AAA", "BBB", "AAA", "AAA", "CCC", "BBB"]
+  _exp = [(10.00, 10.10), (50.00, 50.20), (10.05, 10.15), (10.05, 10.15), (None, None), (50.10, 50.30)]
+  for (_b, _a), _bb, _aa, _mm in zip(_exp, result["bid"], result["ask"], result["mid"]):
+      if _b is None:
+          assert _m.isnan(float(_bb)) and _m.isnan(float(_aa)) and _m.isnan(float(_mm))
+      else:
+          assert abs(float(_bb) - _b) < 1e-9 and abs(float(_aa) - _a) < 1e-9
+          assert abs(float(_mm) - (_b + _a) / 2) < 1e-9
+reference: |
+  import pandas as pd
+  trades = pd.read_csv("trades.csv", parse_dates=["ts"])
+  quotes = pd.read_csv("quotes.csv", parse_dates=["ts"])
+  merged = pd.merge_asof(
+      trades.sort_values("ts"), quotes.sort_values("ts"), on="ts", by="ticker", direction="backward"
+  )
+  merged["mid"] = (merged["bid"] + merged["ask"]) / 2
+  result = merged.sort_values("trade_id").reset_index(drop=True)[["trade_id", "ticker", "price", "bid", "ask", "mid"]]
+broken: |
+  import pandas as pd
+  trades = pd.read_csv("trades.csv", parse_dates=["ts"])
+  quotes = pd.read_csv("quotes.csv", parse_dates=["ts"])
+  merged = pd.merge_asof(
+      trades.sort_values("ts"), quotes.sort_values("ts"), on="ts", by="ticker", direction="nearest"
+  )
+  merged["mid"] = (merged["bid"] + merged["ask"]) / 2
+  result = merged.sort_values("trade_id").reset_index(drop=True)[["trade_id", "ticker", "price", "bid", "ask", "mid"]]

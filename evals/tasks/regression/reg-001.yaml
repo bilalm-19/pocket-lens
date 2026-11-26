@@ -1,0 +1,25 @@
+id: reg-001
+domain: regression
+split: dev
+persona: terse-dev
+difficulty: easy
+subtopic: "string manipulation"
+prompt: |
+  python func initials(name) -> str. uppercase first letter of each name part + "." after each, no spaces. parts split on whitespace AND hyphens, ignore extra spaces. "jean-luc  picard" -> "J.L.P.", "" -> ""
+test: |
+  assert initials("jean-luc  picard") == "J.L.P."
+  assert initials("ada lovelace") == "A.L."
+  assert initials("  grace   brewster murray hopper ") == "G.B.M.H."
+  assert initials("mary-kate-ashley o") == "M.K.A.O."
+  assert initials("") == ""
+  assert initials("Zed") == "Z."
+reference: |
+  import re
+
+  def initials(name):
+      parts = [p for p in re.split(r"[\s-]+", name) if p]
+      return "".join(p[0].upper() + "." for p in parts)
+broken: |
+  def initials(name):
+      parts = name.split()
+      return "".join(p[0].upper() + "." for p in parts)

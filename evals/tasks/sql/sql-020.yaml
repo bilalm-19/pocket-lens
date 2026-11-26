@@ -1,0 +1,65 @@
+id: sql-020
+domain: sql
+split: test
+persona: formal-researcher
+difficulty: hard
+subtopic: joins (inner, left) with aggregation
+prompt: 'Schema: students(id, name); courses(id, code); prereqs(course_id, prereq_id), meaning course_id requires
+  prereq_id; results(student_id, course_id, grade), one row per attempt, where a student may attempt a course several
+  times and grade is NULL while an attempt is in progress. A student has passed a course if at least one attempt
+  has grade >= 60. A (student, course) pair is eligible iff the student has not passed that course and has passed
+  every prerequisite of that course; a course with no prerequisites is therefore eligible for every student who
+  has not passed it. Return all eligible pairs as columns student_id, course_id. Row order is irrelevant.'
+db_setup: |
+  CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE courses (id INTEGER PRIMARY KEY, code TEXT);
+  CREATE TABLE prereqs (course_id INTEGER, prereq_id INTEGER);
+  CREATE TABLE results (student_id INTEGER, course_id INTEGER, grade INTEGER);
+  INSERT INTO students VALUES (1,'Ayla'),(2,'Bram'),(3,'Cyra'),(4,'Doran'),(5,'Edda'),(6,'Fenn');
+  INSERT INTO courses VALUES (1,'MATH101'),(2,'MATH201'),(3,'CS101'),(4,'CS201'),(5,'CS301'),(6,'ART100');
+  INSERT INTO prereqs VALUES (2,1),(4,3),(5,2),(5,4);
+  INSERT INTO results VALUES
+   (1,1,85),(1,2,72),(1,3,90),(1,4,65),
+   (2,1,55),(2,1,70),(2,3,40),
+   (3,3,88),(3,3,91),(3,1,NULL),
+   (5,1,60),(5,2,59),(5,3,75),(5,4,80),(5,6,95),
+   (6,2,70),(6,4,61),(6,3,NULL);
+expect:
+  ordered: false
+  rows:
+  - [1, 5]
+  - [1, 6]
+  - [2, 2]
+  - [2, 3]
+  - [2, 6]
+  - [3, 1]
+  - [3, 4]
+  - [3, 6]
+  - [4, 1]
+  - [4, 3]
+  - [4, 6]
+  - [5, 2]
+  - [6, 1]
+  - [6, 3]
+  - [6, 5]
+  - [6, 6]
+reference: |
+  WITH passed AS (
+    SELECT DISTINCT student_id, course_id FROM results WHERE grade >= 60
+  )
+  SELECT s.id AS student_id, c.id AS course_id
+  FROM students s CROSS JOIN courses c
+  WHERE NOT EXISTS (SELECT 1 FROM passed p WHERE p.student_id = s.id AND p.course_id = c.id)
+    AND NOT EXISTS (
+      SELECT 1 FROM prereqs r
+      WHERE r.course_id = c.id
+        AND NOT EXISTS (SELECT 1 FROM passed p WHERE p.student_id = s.id AND p.course_id = r.prereq_id));
+broken: |
+  SELECT res.student_id, r.course_id
+  FROM results res
+  JOIN prereqs r ON r.prereq_id = res.course_id
+  WHERE res.grade >= 60
+    AND NOT EXISTS (SELECT 1 FROM results x WHERE x.student_id = res.student_id
+                    AND x.course_id = r.course_id AND x.grade >= 60)
+  GROUP BY res.student_id, r.course_id
+  HAVING COUNT(*) = (SELECT COUNT(*) FROM prereqs r2 WHERE r2.course_id = r.course_id);

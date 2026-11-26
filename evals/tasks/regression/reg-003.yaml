@@ -1,0 +1,42 @@
+id: reg-003
+domain: regression
+split: dev
+persona: detailed-analyst
+difficulty: medium
+subtopic: "lists, dicts, sets, sorting"
+prompt: |
+  We run a weekly quiz night and I need the leaderboard logic. Please write a Python function
+  leaderboard(results) where results is a list of (name, score) tuples. It should return a list of
+  (rank, name, score) tuples sorted by score from highest to lowest; players with the same score are listed in
+  alphabetical order of name and share the same rank. Ranking is "competition style": after a tie the next rank
+  skips, so scores 90, 80, 80, 70 get ranks 1, 2, 2, 4. An empty input returns an empty list, and the input list
+  must not be modified.
+test: |
+  _inp = [("dan", 80), ("ann", 90), ("cy", 80), ("bo", 70), ("eve", 80), ("fay", 95)]
+  _copy = list(_inp)
+  assert leaderboard(_inp) == [(1, "fay", 95), (2, "ann", 90), (3, "cy", 80), (3, "dan", 80), (3, "eve", 80), (6, "bo", 70)]
+  assert _inp == _copy
+  assert leaderboard([]) == []
+  assert leaderboard([("x", 5)]) == [(1, "x", 5)]
+  assert leaderboard([("b", 1), ("a", 1)]) == [(1, "a", 1), (1, "b", 1)]
+  assert leaderboard([("p", 3), ("q", 2), ("r", 2), ("s", 1)]) == [(1, "p", 3), (2, "q", 2), (2, "r", 2), (4, "s", 1)]
+reference: |
+  def leaderboard(results):
+      ordered = sorted(results, key=lambda r: (-r[1], r[0]))
+      out = []
+      for i, (name, score) in enumerate(ordered):
+          if i > 0 and score == ordered[i - 1][1]:
+              rank = out[-1][0]
+          else:
+              rank = i + 1
+          out.append((rank, name, score))
+      return out
+broken: |
+  def leaderboard(results):
+      ordered = sorted(results, key=lambda r: (-r[1], r[0]))
+      out, rank = [], 0
+      for i, (name, score) in enumerate(ordered):
+          if i == 0 or score != ordered[i - 1][1]:
+              rank += 1
+          out.append((rank, name, score))
+      return out

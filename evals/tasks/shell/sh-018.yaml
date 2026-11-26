@@ -1,0 +1,42 @@
+id: sh-018
+domain: shell
+split: test
+persona: formal-researcher
+difficulty: hard
+subtopic: "find and globbing"
+prompt: |
+  Identify groups of byte-identical regular files under data/ (all depths). Two files belong to the same group if and
+  only if their contents are identical (e.g. equal md5sum); equal size alone is not sufficient. Output one line per
+  group that has at least two members, and nothing for files whose content is unique. Each line lists the member paths,
+  written as `data/...`, sorted in C byte order and joined by a comma with no spaces around it (paths themselves may
+  contain spaces but no commas or newlines). Order the lines by their first path, in C byte order.
+files:
+  data/a.txt: "alpha\n"
+  data/b.txt: "bravo\n"
+  data/copy of a.txt: "alpha\n"
+  data/c.txt: "charl\n"
+  data/reports/q1.csv: "x,1\ny,2\n"
+  data/reports/q1 final.csv: "x,1\ny,2\n"
+  data/reports/q2.csv: "x,1\ny,3\n"
+  data/reports/old/q1.csv: "x,1\ny,2\n"
+  data/backup/b.txt: "bravo\n"
+  data/backup/a.txt.bak: "alpha\n"
+  data/backup/notes.md: "unique notes\n"
+  data/zz.txt: "delta\n"
+expect:
+  stdout: |
+    data/a.txt,data/backup/a.txt.bak,data/copy of a.txt
+    data/b.txt,data/backup/b.txt
+    data/reports/old/q1.csv,data/reports/q1 final.csv,data/reports/q1.csv
+reference: |
+  find data -type f -exec md5sum {} + | sort -k1,1 -k2 \
+    | awk '{ h = substr($0, 1, 32); p = substr($0, 35)
+             if (h in g) { g[h] = g[h] "," p; c[h]++ } else { g[h] = p; c[h] = 1 } }
+           END { for (h in g) if (c[h] > 1) print g[h] }' \
+    | LC_ALL=C sort
+broken: |
+  find data -type f -printf '%s %p\n' | sort -k1,1n -k2 \
+    | awk '{ h = $1; p = substr($0, length($1) + 2)
+             if (h in g) { g[h] = g[h] "," p; c[h]++ } else { g[h] = p; c[h] = 1 } }
+           END { for (h in g) if (c[h] > 1) print g[h] }' \
+    | LC_ALL=C sort

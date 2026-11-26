@@ -1,0 +1,30 @@
+id: sql-022
+domain: sql
+split: test
+persona: terse-dev
+difficulty: medium
+subtopic: group by / having
+prompt: reviews(id, product_id, rating). rating NULL = no rating given. avg rating per product over non-null ratings,
+  only products with >= 3 non-null ratings. cols product_id, avg_rating rounded to 2 decimals (numeric value, not
+  formatted text)
+db_setup: |
+  CREATE TABLE reviews (id INTEGER PRIMARY KEY, product_id INTEGER, rating INTEGER);
+  INSERT INTO reviews (product_id, rating) VALUES
+   (101,5),(101,4),(101,NULL),(101,3),
+   (102,2),(102,NULL),(102,NULL),
+   (103,5),(103,5),(103,4),(103,4),(103,3),
+   (104,1),(104,2),
+   (105,3),(105,4),(105,4),(105,NULL),(105,NULL),
+   (106,NULL),(106,NULL),(106,NULL),(106,5);
+expect:
+  ordered: false
+  rows:
+  - [101, 4]
+  - [103, 4.2]
+  - [105, 3.67]
+reference: |
+  SELECT product_id, ROUND(AVG(rating), 2) AS avg_rating
+  FROM reviews GROUP BY product_id HAVING COUNT(rating) >= 3;
+broken: |
+  SELECT product_id, ROUND(AVG(rating), 2) AS avg_rating
+  FROM reviews GROUP BY product_id HAVING COUNT(*) >= 3;

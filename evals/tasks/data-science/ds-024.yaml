@@ -1,0 +1,47 @@
+id: ds-024
+domain: data-science
+split: dev
+persona: formal-researcher
+difficulty: medium
+subtopic: "numpy: broadcasting and vectorization"
+prompt: |
+  points.csv holds n two-dimensional points, one per row, as x,y with a header line "x,y". Using numpy
+  (broadcasting is the natural tool here), compute (1) D, an n x n float numpy array of pairwise Euclidean distances, and
+  (2) nn, a 1-D integer numpy array of length n where nn[i] is the index of the nearest OTHER point to point i (a
+  point is never its own neighbour); if several points are equally near, take the smallest index. Store them in
+  variables named D and nn.
+files:
+  points.csv: |
+    x,y
+    0,0
+    3,4
+    1,1
+    6,8
+    3,5
+    2,-1
+test: |
+  import math as _m
+  import numpy as _np
+  _p = [(0, 0), (3, 4), (1, 1), (6, 8), (3, 5), (2, -1)]
+  assert isinstance(D, _np.ndarray) and D.shape == (6, 6)
+  for _i in range(6):
+      for _j in range(6):
+          assert abs(float(D[_i, _j]) - _m.dist(_p[_i], _p[_j])) < 1e-9
+  assert isinstance(nn, _np.ndarray) and nn.ndim == 1
+  assert nn.dtype.kind in "iu", nn.dtype
+  # point 5 is exactly sqrt(5) from both point 0 and point 2 -> smallest index (0) wins
+  assert nn.tolist() == [2, 4, 0, 4, 1, 0], nn.tolist()
+reference: |
+  import numpy as np
+  P = np.loadtxt("points.csv", delimiter=",", skiprows=1)
+  diff = P[:, None, :] - P[None, :, :]
+  D = np.sqrt((diff ** 2).sum(axis=-1))
+  masked = D.copy()
+  np.fill_diagonal(masked, np.inf)
+  nn = masked.argmin(axis=1)
+broken: |
+  import numpy as np
+  P = np.loadtxt("points.csv", delimiter=",", skiprows=1)
+  diff = P[:, None, :] - P[None, :, :]
+  D = np.sqrt((diff ** 2).sum(axis=-1))
+  nn = D.argmin(axis=1)

@@ -1,0 +1,57 @@
+id: ds-039
+domain: data-science
+split: test
+persona: terse-dev
+difficulty: easy
+subtopic: "matplotlib: build a figure whose properties are checkable (title, labels, line/bar data, number of axes)"
+prompt: |
+  line plot from monthly.csv (month 1-12, temp): x = month, y = temp, exactly one line. title "Monthly mean temperature", xlabel "Month", ylabel "Temperature (C)". single axes, figure in `fig`, dont close it
+files:
+  monthly.csv: |
+    month,temp
+    1,-3.2
+    2,-1.8
+    3,2.5
+    4,8.1
+    5,13.9
+    6,18.4
+    7,20.7
+    8,19.6
+    9,14.8
+    10,8.3
+    11,2.9
+    12,-1.1
+test: |
+  import matplotlib.figure as _mf
+  assert isinstance(fig, _mf.Figure)
+  assert len(fig.axes) == 1
+  _ax = fig.axes[0]
+  assert _ax.get_title() == "Monthly mean temperature"
+  assert _ax.get_xlabel() == "Month" and _ax.get_ylabel() == "Temperature (C)"
+  assert len(_ax.lines) == 1
+  _x = [float(v) for v in _ax.lines[0].get_xdata()]
+  _y = [float(v) for v in _ax.lines[0].get_ydata()]
+  assert _x == [float(m) for m in range(1, 13)]
+  _exp = [-3.2, -1.8, 2.5, 8.1, 13.9, 18.4, 20.7, 19.6, 14.8, 8.3, 2.9, -1.1]
+  assert all(abs(a - b) < 1e-9 for a, b in zip(_y, _exp)) and len(_y) == 12
+reference: |
+  import matplotlib
+  matplotlib.use("Agg")
+  import matplotlib.pyplot as plt
+  import pandas as pd
+  df = pd.read_csv("monthly.csv")
+  fig, ax = plt.subplots()
+  ax.plot(df["month"], df["temp"])
+  ax.set_title("Monthly mean temperature")
+  ax.set_xlabel("Month")
+  ax.set_ylabel("Temperature (C)")
+broken: |
+  import matplotlib
+  matplotlib.use("Agg")
+  import matplotlib.pyplot as plt
+  import pandas as pd
+  df = pd.read_csv("monthly.csv")
+  ax = df.plot(title="Monthly mean temperature", legend=False)
+  ax.set_xlabel("Month")
+  ax.set_ylabel("Temperature (C)")
+  fig = ax.get_figure()

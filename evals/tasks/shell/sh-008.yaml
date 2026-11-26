@@ -1,0 +1,44 @@
+id: sh-008
+domain: shell
+split: dev
+persona: detailed-analyst
+difficulty: medium
+subtopic: "redirects, pipes, here-strings, tee"
+prompt: |
+  Our nightly data check is a script called check.sh (in the current directory; run it with `bash check.sh`). It
+  prints its normal progress messages on standard output and its problems on standard error, and it exits with a
+  non-zero status when it finds problems. For the audit trail I need the two streams kept apart: everything it writes to
+  standard output must end up in out.log, and everything it writes to standard error must end up in err.log. After it
+  has run, print exactly one summary line of the form `stdout=N stderr=M` where N and M are the number of lines in
+  out.log and err.log. Your own script must finish with exit status 0 even though check.sh fails.
+files:
+  check.sh: |
+    echo "checking table customers"
+    echo "WARN: 3 customers without email" >&2
+    echo "checking table orders"
+    echo "checking table invoices"
+    echo "ERROR: invoice 1042 has negative total" >&2
+    echo "ERROR: invoice 1077 references missing order" >&2
+    echo "checking table payments"
+    echo "done, 4 tables checked"
+    exit 2
+expect:
+  stdout: "stdout=5 stderr=3"
+  exit_code: 0
+  files:
+    out.log: |
+      checking table customers
+      checking table orders
+      checking table invoices
+      checking table payments
+      done, 4 tables checked
+    err.log: |
+      WARN: 3 customers without email
+      ERROR: invoice 1042 has negative total
+      ERROR: invoice 1077 references missing order
+reference: |
+  bash check.sh > out.log 2> err.log
+  echo "stdout=$(wc -l < out.log) stderr=$(wc -l < err.log)"
+broken: |
+  bash check.sh 2> err.log &> out.log
+  echo "stdout=$(wc -l < out.log) stderr=$(wc -l < err.log)"

@@ -1,0 +1,51 @@
+id: sh-009
+domain: shell
+split: dev
+persona: beginner
+difficulty: easy
+subtopic: "loops, conditionals, and variables in a short script"
+prompt: |
+  I'm learning bash loops. In the folder notes/ there are some .txt files (some names have spaces in them) and also a
+  subfolder I don't care about. I want a little loop that goes over every .txt file directly inside notes/ (not the
+  ones in subfolders) and prints one line per file like `todo.txt: 4 lines` (just the file name without the notes/
+  part, then a colon, a space, the number of lines, a space and the word lines). Please go in alphabetical order of the
+  file names.
+files:
+  notes/groceries.txt: |
+    milk
+    eggs
+    rice
+  notes/meeting notes.txt: |
+    agenda
+    budget
+    hiring
+    q3 roadmap
+    action items
+  notes/todo.txt: |
+    fix bike
+    call mum
+    pay rent
+    book dentist
+  notes/zz old ideas.txt: |
+    app for plants
+  notes/readme.md: |
+    not a txt
+  notes/archive/2023.txt: |
+    old
+    stuff
+expect:
+  stdout: |
+    groceries.txt: 3 lines
+    meeting notes.txt: 5 lines
+    todo.txt: 4 lines
+    zz old ideas.txt: 1 lines
+reference: |
+  for f in notes/*.txt; do
+    n=$(wc -l < "$f")
+    echo "$(basename "$f"): $n lines"
+  done
+broken: |
+  for f in $(ls notes/*.txt); do
+    n=$(wc -l < "$f")
+    echo "$(basename "$f"): $n lines"
+  done

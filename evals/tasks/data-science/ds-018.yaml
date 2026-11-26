@@ -1,0 +1,45 @@
+id: ds-018
+domain: data-science
+split: test
+persona: senior-engineer
+difficulty: hard
+subtopic: "pandas: missing data (fillna, dropna, interpolation)"
+prompt: |
+  stock.csv: warehouse, day, stock (some stock missing; rows are shuffled). Sort by warehouse then day, then
+  forward-fill stock WITHIN each warehouse only (never carry a value from one warehouse into another), at most 2
+  consecutive fills per gap. Drop rows still missing afterwards.
+  Result: DataFrame `result` with columns warehouse, day, stock (float), sorted by warehouse, day, RangeIndex.
+files:
+  stock.csv: |
+    warehouse,day,stock
+    w2,3,
+    w1,4,
+    w3,1,12
+    w1,1,50
+    w2,1,
+    w1,5,44
+    w3,3,9
+    w1,2,
+    w2,4,28
+    w3,2,
+    w1,3,
+    w2,2,30
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["warehouse", "day", "stock"]
+  assert list(result.index) == list(range(len(result)))
+  _rows = [(str(w), int(d), float(s)) for w, d, s in result.itertuples(index=False)]
+  assert _rows == [("w1", 1, 50.0), ("w1", 2, 50.0), ("w1", 3, 50.0), ("w1", 5, 44.0),
+                   ("w2", 2, 30.0), ("w2", 3, 30.0), ("w2", 4, 28.0),
+                   ("w3", 1, 12.0), ("w3", 2, 12.0), ("w3", 3, 9.0)], _rows
+reference: |
+  import pandas as pd
+  df = pd.read_csv("stock.csv").sort_values(["warehouse", "day"]).reset_index(drop=True)
+  df["stock"] = df.groupby("warehouse")["stock"].ffill(limit=2)
+  result = df.dropna(subset=["stock"]).reset_index(drop=True)[["warehouse", "day", "stock"]]
+broken: |
+  import pandas as pd
+  df = pd.read_csv("stock.csv").sort_values(["warehouse", "day"]).reset_index(drop=True)
+  df["stock"] = df["stock"].ffill(limit=2)
+  result = df.dropna(subset=["stock"]).reset_index(drop=True)[["warehouse", "day", "stock"]]

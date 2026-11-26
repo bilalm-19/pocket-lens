@@ -1,0 +1,54 @@
+id: sh-017
+domain: shell
+split: test
+persona: senior-engineer
+difficulty: medium
+subtopic: "find and globbing"
+prompt: |
+  List the regular files under repo/ that contain the fixed string `TODO` (case-sensitive), pruning the whole
+  repo/vendor/ subtree and any directory named node_modules at any depth. Only *.py and *.js files are in scope.
+  Only that one vendor subtree is pruned; other directories named vendor are in scope. Print paths as `repo/...`,
+  one per line, sorted (C byte order).
+files:
+  repo/main.py: |
+    def main():
+        # TODO: parse args
+        pass
+  repo/util.py: |
+    def helper():
+        return 1  # todo lowercase does not count
+  repo/README.md: |
+    TODO: write docs
+  repo/web/app.js: |
+    // TODO remove debug
+    console.log("x");
+  repo/web/style.css: |
+    /* TODO colors */
+  repo/web/node_modules/left-pad/index.js: |
+    // TODO upstream
+  repo/web/lib/api.js: |
+    export const api = () => fetch("/v1"); // TODOS are tracked elsewhere
+  repo/web/lib/format.js: |
+    export const fmt = (s) => s.trim();
+  repo/vendor/requests/models.py: |
+    # TODO vendored
+  repo/web/vendor/shim.js: |
+    // TODO: drop once browsers support it (our own code, in scope)
+  repo/web/vendor/polyfill.css: |
+    /* TODO not js */
+  repo/tools/vendor_sync.py: |
+    # TODO: verify checksums
+  repo/tests/test_main.py: |
+    def test_main():
+        assert True
+expect:
+  stdout: |
+    repo/main.py
+    repo/tools/vendor_sync.py
+    repo/web/app.js
+    repo/web/lib/api.js
+    repo/web/vendor/shim.js
+reference: |
+  find repo \( -path repo/vendor -o -name node_modules \) -prune -o -type f \( -name '*.py' -o -name '*.js' \) -exec grep -lF TODO {} + | sort
+broken: |
+  find repo -path '*vendor*' -prune -o -type f \( -name '*.py' -o -name '*.js' \) -exec grep -lF TODO {} + | sort

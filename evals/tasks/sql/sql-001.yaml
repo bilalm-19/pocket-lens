@@ -1,0 +1,40 @@
+id: sql-001
+domain: sql
+split: dev
+persona: terse-dev
+difficulty: easy
+subtopic: select, filter, order, limit
+prompt: products(id, name, category, price, stock). electronics only, stock > 0, price strictly under 200. return
+  name, price. cheapest first, ties by name asc
+db_setup: |
+  CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, category TEXT, price REAL, stock INTEGER);
+  INSERT INTO products VALUES
+   (1,'USB-C Cable','electronics',12.99,40),(2,'Desk Lamp','home',34.50,12),
+   (3,'Bluetooth Speaker','electronics',59.00,0),(4,'Wireless Mouse','electronics',24.99,15),
+   (5,'Mechanical Keyboard','electronics',200.00,7),(6,'Monitor 24in','electronics',189.00,3),
+   (7,'Throw Pillow','home',19.99,30),(8,'Webcam HD','electronics',59.00,9),
+   (9,'Noise-Cancel Headphones','electronics',249.00,5),(10,'Phone Stand','electronics',12.99,22),
+   (11,'Smart Plug','electronics',NULL,10),(12,'Graphic Tablet','electronics',199.99,0),
+   (13,'Coffee Mug','kitchen',8.50,50),(14,'HDMI Adapter','electronics',15.00,8),
+   (15,'Router','electronics',89.00,2),(16,'E-Reader','electronics',129.00,4),
+   (17,'Blender','kitchen',79.00,6),(18,'Power Bank','electronics',39.95,11);
+expect:
+  ordered: true
+  rows:
+  - [Phone Stand, 12.99]
+  - [USB-C Cable, 12.99]
+  - [HDMI Adapter, 15]
+  - [Wireless Mouse, 24.99]
+  - [Power Bank, 39.95]
+  - [Webcam HD, 59]
+  - [Router, 89]
+  - [E-Reader, 129]
+  - [Monitor 24in, 189]
+reference: |
+  SELECT name, price FROM products
+  WHERE category = 'electronics' AND stock > 0 AND price < 200
+  ORDER BY price ASC, name ASC;
+broken: |
+  SELECT name, price FROM products
+  WHERE category = 'electronics' AND stock > 0 AND price <= 200
+  ORDER BY price ASC, name ASC;

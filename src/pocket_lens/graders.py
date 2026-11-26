@@ -147,7 +147,11 @@ def _norm_text(s: str) -> str:
 def grade_shell(task: Task, code: str) -> Outcome:
     exp = task.expect
     want_files = exp.get("files", {})
-    res = sandbox.run_bash(code, task.files, task.timeout, collect=list(want_files))
+    want_gz = exp.get("gz_files", {})
+    want_absent = exp.get("absent", [])
+    res = sandbox.run_bash(
+        code, task.files, task.timeout, collect=list(want_files), collect_gz=list(want_gz), absent=list(want_absent)
+    )
     if res.timed_out:
         return _fail("timeout", f"exceeded {task.timeout}s", code, res.duration)
     want_rc = int(exp.get("exit_code", 0))
@@ -163,6 +167,12 @@ def grade_shell(task: Task, code: str) -> Outcome:
         got = res.files.get(name)
         if got is None or _norm_text(got) != _norm_text(content):
             return _fail("logic_error", f"file {name}: {str(got)[:200]!r} != {content[:200]!r}", code, res.duration)
+    for name, content in want_gz.items():
+        got = res.gz_files.get(name)
+        if got is None or _norm_text(got) != _norm_text(content):
+            return _fail("logic_error", f"gz file {name}: {str(got)[:200]!r} != {content[:200]!r}", code, res.duration)
+    for name in res.still_present:
+        return _fail("logic_error", f"{name} should not exist after the script", code, res.duration)
     return Outcome(True, None, "", code, res.duration)
 
 

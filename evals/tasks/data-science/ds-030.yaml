@@ -1,0 +1,67 @@
+id: ds-030
+domain: data-science
+split: test
+persona: beginner
+difficulty: medium
+subtopic: "sklearn: train/test split, preprocessing, scaling, encoding"
+prompt: |
+  Hi, I'm learning machine learning and I read that you should "normalize" your features. My file data.csv has
+  columns a, b (the features) and label. I want to split it with train_test_split(test_size=0.2, random_state=1)
+  (features = a and b, target = label), then use StandardScaler so the features have mean 0 and std 1. My teacher
+  said the scaler must only learn from the training rows so no information from the test rows leaks in, and then
+  be applied to the test rows. Could you give me the scaled test features as a numpy array called X_test_scaled
+  (rows in the order train_test_split returns them, columns a then b)?
+files:
+  data.csv: |
+    a,b,label
+    62.35,0.828,1
+    63.76,0.305,1
+    33.29,0.513,0
+    60.34,0.602,1
+    71.72,0.65,1
+    57.68,0.354,1
+    36.71,0.797,1
+    50.59,0.662,1
+    33.48,0.413,0
+    34.51,0.345,0
+    60.84,0.204,0
+    43.59,0.533,0
+    41.98,0.45,0
+    47.34,0.584,1
+    44.82,0.554,0
+    50.68,0.585,1
+    52.7,0.832,1
+    42.04,0.74,1
+    45.17,0.308,0
+    64.53,0.412,1
+    45.35,0.222,0
+    24.82,0.627,0
+    36.02,0.656,0
+    72.18,0.477,1
+    36.48,0.579,0
+test: |
+  import numpy as _np
+  import pandas as _pd
+  from sklearn.model_selection import train_test_split as _tts
+  _df = _pd.read_csv("data.csv")
+  _Xtr, _Xte, _, _ = _tts(_df[["a", "b"]].to_numpy(), _df["label"].to_numpy(), test_size=0.2, random_state=1)
+  _mu, _sd = _Xtr.mean(axis=0), _Xtr.std(axis=0)
+  _exp = (_Xte - _mu) / _sd
+  _got = _np.asarray(X_test_scaled, dtype=float)
+  assert _got.shape == (5, 2)
+  assert _np.allclose(_got, _exp, atol=1e-9), (_got, _exp)
+reference: |
+  import pandas as pd
+  from sklearn.model_selection import train_test_split
+  from sklearn.preprocessing import StandardScaler
+  df = pd.read_csv("data.csv")
+  X_train, X_test, y_train, y_test = train_test_split(df[["a", "b"]], df["label"], test_size=0.2, random_state=1)
+  scaler = StandardScaler().fit(X_train)
+  X_test_scaled = scaler.transform(X_test)
+broken: |
+  import pandas as pd
+  from sklearn.model_selection import train_test_split
+  from sklearn.preprocessing import StandardScaler
+  df = pd.read_csv("data.csv")
+  X_all = StandardScaler().fit_transform(df[["a", "b"]])
+  X_train, X_test_scaled, y_train, y_test = train_test_split(X_all, df["label"], test_size=0.2, random_state=1)

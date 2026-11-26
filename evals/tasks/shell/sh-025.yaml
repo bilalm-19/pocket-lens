@@ -1,0 +1,31 @@
+id: sh-025
+domain: shell
+split: test
+persona: beginner
+difficulty: easy
+subtopic: "redirects, pipes, here-strings, tee"
+prompt: |
+  I got a big spreadsheet export called data.csv and I just want to know what columns it has. The first line is the
+  header row, with the column titles separated by commas (some titles have spaces in them). Could you print every
+  column title on its own line with its position number in front, like `1 order id`, then `2 ...` and so on? Just one
+  space between the number and the title, nothing else on the line. I read that you can grab the first line into a
+  variable and feed it to a command with a here-string, but any way is fine.
+files:
+  data.csv: |
+    order id,customer name,country,unit price,qty,shipped
+    1001,Ann Lee,KE,3.50,4,yes
+    1002,Bo Chan,SG,12.00,1,no
+    1003,Cy Diaz,MX,7.25,10,yes
+expect:
+  stdout: |
+    1 order id
+    2 customer name
+    3 country
+    4 unit price
+    5 qty
+    6 shipped
+reference: |
+  IFS= read -r header < data.csv
+  tr ',' '\n' <<< "$header" | awk '{print NR, $0}'
+broken: |
+  head -n 1 data.csv | tr ',' '\n' | nl

@@ -1,0 +1,41 @@
+id: sh-028
+domain: shell
+split: test
+persona: detailed-analyst
+difficulty: easy
+subtopic: "loops, conditionals, and variables in a short script"
+prompt: |
+  Before the data-centre migration we need a clean target list for the SSH reachability check. hosts.txt has one
+  server per line as `hostname port`, but the port is sometimes left out, and the file also contains blank lines and
+  comment lines starting with #. Please go through it in file order and print one line per server as `hostname:port`,
+  using port 22 when no port is given. Blank lines and comment lines must produce no output.
+files:
+  hosts.txt: |
+    # production
+    web-01.prod 2222
+    web-02.prod
+
+    db-01.prod 5022
+    # staging
+    web-01.stg
+
+    bastion.example.org 22
+    legacy-ftp
+expect:
+  stdout: |
+    web-01.prod:2222
+    web-02.prod:22
+    db-01.prod:5022
+    web-01.stg:22
+    bastion.example.org:22
+    legacy-ftp:22
+reference: |
+  while read -r host port; do
+    [[ -z "$host" || "$host" == \#* ]] && continue
+    echo "$host:${port:-22}"
+  done < hosts.txt
+broken: |
+  while read -r host port; do
+    [[ "$host" == \#* ]] && continue
+    echo "$host:${port:-22}"
+  done < hosts.txt

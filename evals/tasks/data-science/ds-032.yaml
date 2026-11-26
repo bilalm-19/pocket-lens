@@ -1,0 +1,195 @@
+id: ds-032
+domain: data-science
+split: dev
+persona: beginner
+difficulty: hard
+subtopic: "sklearn: fit/predict with a simple model and a metric (fixed random_state)"
+prompt: |
+  Hi! I'm trying k-nearest-neighbours for the first time and I want to pick "the best k" properly. I have three
+  files with the same columns x1, x2 and label: train.csv, val.csv and test.csv. x2 is in the thousands while x1
+  is around 0, so I was told to put a StandardScaler in front of the KNN (fit on whatever data the model is
+  trained on). Here's what I want to do:
+  1. For each k in 3, 5, 7, 9, 11, 13, 15: train scaler + KNeighborsClassifier(n_neighbors=k) on train.csv and
+     measure accuracy on val.csv.
+  2. best_k = the k with the highest validation accuracy; if several k tie, take the smallest one.
+  3. Train scaler + KNN with best_k again, this time on train.csv and val.csv stacked together, and measure the
+     accuracy on test.csv.
+  Please leave the chosen k in a variable best_k (a Python int) and the final test accuracy in test_acc (a float
+  between 0 and 1).
+files:
+  train.csv: |
+    x1,x2,label
+    -0.567,4941.1,1
+    -1.057,6523.4,1
+    1.062,6625.4,1
+    -1.129,5092.9,0
+    -1.779,6287.9,0
+    0.655,4882.7,1
+    0.841,5620.9,1
+    -0.949,4715.2,0
+    -0.565,2731.1,0
+    2.78,4005.7,1
+    -1.017,5598.8,1
+    -0.506,6787.1,0
+    1.179,5534.5,1
+    0.745,8155.6,1
+    1.612,6429.4,1
+    0.818,5117.1,1
+    -0.408,4372.2,0
+    0.118,8455.4,1
+    -0.55,4704.5,1
+    0.806,3348.7,1
+    0.508,5636.1,1
+    -1.231,4196.0,0
+    0.485,5943.0,1
+    -0.819,2701.2,0
+    0.072,6398.7,0
+    -0.381,6519.2,1
+    0.283,4486.2,1
+    -2.596,3564.1,0
+    0.444,5228.7,0
+    -1.423,6782.7,1
+    1.172,4126.2,1
+    -1.182,4743.0,0
+    -0.518,6782.6,1
+    -0.71,5930.9,0
+    0.257,4836.2,1
+    1.059,5540.5,1
+    0.213,5294.4,1
+    -0.022,4392.7,0
+    0.165,4797.7,0
+    -0.105,1004.6,0
+    0.055,5195.4,0
+    -0.737,6340.6,0
+    -0.134,6024.8,0
+    1.472,4359.6,1
+    1.118,7527.6,1
+    -1.705,7073.4,0
+    -0.211,3766.0,0
+    0.205,4971.6,0
+    -0.521,4347.6,0
+    -0.651,3764.8,0
+  val.csv: |
+    x1,x2,label
+    0.201,6686.6,1
+    0.098,1230.8,0
+    0.776,5927.6,0
+    -2.159,3126.8,0
+    0.737,4468.4,0
+    0.658,5416.3,1
+    -2.342,5933.5,0
+    1.121,2268.9,0
+    -0.009,5299.7,0
+    -1.442,2292.4,0
+    0.302,5165.2,0
+    -1.23,4528.6,0
+    -0.218,5467.3,0
+    0.554,3389.9,1
+    1.1,4461.1,1
+    1.005,3174.6,1
+    -0.206,4984.2,1
+    -2.208,6083.4,0
+    -0.706,5807.5,1
+    0.266,4650.8,0
+    0.753,6649.9,1
+    0.119,5756.5,0
+    -1.09,6808.9,0
+    -0.406,5529.3,0
+    -1.123,4516.5,0
+    -0.071,5702.7,1
+    -1.842,6714.9,0
+    -0.112,4662.1,1
+    0.766,5493.6,1
+    -1.133,3789.9,0
+  test.csv: |
+    x1,x2,label
+    0.007,3418.8,0
+    -0.204,3605.2,0
+    0.995,4008.5,1
+    3.019,5787.4,1
+    -0.005,4923.4,0
+    -0.606,7046.1,1
+    0.035,743.4,0
+    0.437,4410.1,0
+    -0.529,7136.2,1
+    2.606,3922.8,1
+    -1.118,7246.2,0
+    0.331,4624.8,1
+    -1.248,9100.1,1
+    0.876,1769.4,0
+    1.584,6977.1,1
+    -0.495,7378.6,1
+    0.246,6934.9,1
+    -0.657,2718.9,0
+    1.587,6700.0,1
+    0.642,1619.9,0
+    0.06,5271.6,0
+    -0.183,7018.6,1
+    0.843,6495.0,1
+    -0.531,5884.6,1
+    0.14,6003.2,1
+    -1.576,6061.6,0
+    -0.064,2868.3,0
+    0.531,2233.4,0
+    -1.094,5129.2,0
+    0.821,4913.9,1
+test: |
+  import pandas as _pd
+  from sklearn.neighbors import KNeighborsClassifier as _KNN
+  from sklearn.pipeline import make_pipeline as _mp
+  from sklearn.preprocessing import StandardScaler as _SS
+  _tr, _va, _te = (_pd.read_csv(f) for f in ("train.csv", "val.csv", "test.csv"))
+  _f = ["x1", "x2"]
+  _scores = {}
+  for _k in range(3, 16, 2):
+      _m = _mp(_SS(), _KNN(n_neighbors=_k)).fit(_tr[_f], _tr["label"])
+      _scores[_k] = (_m.predict(_va[_f]) == _va["label"]).mean()
+  _best = max(_scores.values())
+  _bk = min(k for k, s in _scores.items() if s == _best)
+  _both = _pd.concat([_tr, _va], ignore_index=True)
+  _m = _mp(_SS(), _KNN(n_neighbors=_bk)).fit(_both[_f], _both["label"])
+  _acc = (_m.predict(_te[_f]) == _te["label"]).mean()
+  # literal anchors (sklearn 1.9.1): k=7 and k=11 tie on validation; train+val refit 25/30, train-only refit 23/30
+  assert (_bk, round(_acc, 6)) == (7, round(25 / 30, 6)), (_bk, _acc)
+  assert isinstance(best_k, int) and not isinstance(best_k, bool), type(best_k)
+  assert best_k == _bk, (best_k, _bk, _scores)
+  assert isinstance(test_acc, float), type(test_acc)
+  assert abs(test_acc - _acc) < 1e-9, (test_acc, _acc)
+reference: |
+  import pandas as pd
+  from sklearn.metrics import accuracy_score
+  from sklearn.neighbors import KNeighborsClassifier
+  from sklearn.pipeline import make_pipeline
+  from sklearn.preprocessing import StandardScaler
+  train, val, test = pd.read_csv("train.csv"), pd.read_csv("val.csv"), pd.read_csv("test.csv")
+  feats = ["x1", "x2"]
+  best_k, best_acc = None, -1.0
+  for k in range(3, 16, 2):
+      model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+      model.fit(train[feats], train["label"])
+      acc = accuracy_score(val["label"], model.predict(val[feats]))
+      if acc > best_acc:
+          best_k, best_acc = k, acc
+  both = pd.concat([train, val], ignore_index=True)
+  final = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=best_k))
+  final.fit(both[feats], both["label"])
+  test_acc = float(accuracy_score(test["label"], final.predict(test[feats])))
+broken: |
+  import pandas as pd
+  from sklearn.metrics import accuracy_score
+  from sklearn.neighbors import KNeighborsClassifier
+  from sklearn.pipeline import make_pipeline
+  from sklearn.preprocessing import StandardScaler
+  train, val, test = pd.read_csv("train.csv"), pd.read_csv("val.csv"), pd.read_csv("test.csv")
+  feats = ["x1", "x2"]
+  best_k, best_acc = None, -1.0
+  for k in range(3, 16, 2):
+      model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+      model.fit(train[feats], train["label"])
+      acc = accuracy_score(val["label"], model.predict(val[feats]))
+      if acc >= best_acc:
+          best_k, best_acc = k, acc
+  both = pd.concat([train, val], ignore_index=True)
+  final = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=best_k))
+  final.fit(both[feats], both["label"])
+  test_acc = float(accuracy_score(test["label"], final.predict(test[feats])))

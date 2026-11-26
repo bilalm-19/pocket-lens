@@ -1,0 +1,39 @@
+id: ds-010
+domain: data-science
+split: dev
+persona: senior-engineer
+difficulty: medium
+subtopic: "pandas: pivot, melt, reshaping"
+prompt: |
+  units.csv is long format (store, category, units), with repeated (store, category) pairs. Reshape it to get
+  a wide DataFrame `result`: index = store, columns = category (alphabetical), values = SUM of units, missing
+  combinations = 0, integer dtype.
+files:
+  units.csv: |
+    store,category,units
+    s1,food,4
+    s1,toys,2
+    s3,toys,8
+    s1,food,6
+    s2,food,3
+    s2,garden,5
+    s3,food,1
+    s2,garden,5
+    s2,toys,1
+    s3,toys,2
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert [str(c) for c in result.columns] == ["food", "garden", "toys"]
+  _r = result.sort_index()
+  assert [str(i) for i in _r.index] == ["s1", "s2", "s3"]
+  assert _r.to_numpy().tolist() == [[10, 0, 2], [3, 10, 1], [1, 0, 10]]
+  assert all(_pd.api.types.is_integer_dtype(t) for t in result.dtypes)
+reference: |
+  import pandas as pd
+  df = pd.read_csv("units.csv")
+  result = df.pivot_table(index="store", columns="category", values="units", aggfunc="sum", fill_value=0).astype(int)
+broken: |
+  import pandas as pd
+  df = pd.read_csv("units.csv")
+  result = df.pivot_table(index="store", columns="category", values="units", fill_value=0).astype(int)

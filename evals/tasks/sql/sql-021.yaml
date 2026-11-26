@@ -1,0 +1,30 @@
+id: sql-021
+domain: sql
+split: test
+persona: beginner
+difficulty: easy
+subtopic: joins (inner, left) with aggregation
+prompt: 'I have two tables, authors(id, name) and books(id, title, author_id). I want a list of every book with
+  the name of its author next to it. Some books don''t have an author filled in, or the author_id points to an author
+  that isn''t in the authors table; I still want those books in the list, just with an empty (NULL) author name.
+  Columns: title, author name. The order of rows doesn''t matter.'
+db_setup: |
+  CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, author_id INTEGER);
+  INSERT INTO authors VALUES (1,'Ursula Vance'),(2,'Martin Cole'),(3,'Ines Duarte'),(4,'Teo Marsh');
+  INSERT INTO books VALUES (1,'River of Glass',1),(2,'Night Ferry',2),(3,'The Salt Road',NULL),(4,'Paper Moons',1),
+   (5,'Open Fields',9),(6,'Quiet Engines',3),(7,'Lantern Year',2);
+expect:
+  ordered: false
+  rows:
+  - [River of Glass, Ursula Vance]
+  - [Night Ferry, Martin Cole]
+  - [The Salt Road, null]
+  - [Paper Moons, Ursula Vance]
+  - [Open Fields, null]
+  - [Quiet Engines, Ines Duarte]
+  - [Lantern Year, Martin Cole]
+reference: |
+  SELECT b.title, a.name FROM books b LEFT JOIN authors a ON a.id = b.author_id;
+broken: |
+  SELECT b.title, a.name FROM books b JOIN authors a ON a.id = b.author_id;

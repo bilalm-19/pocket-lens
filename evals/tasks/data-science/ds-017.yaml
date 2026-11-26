@@ -1,0 +1,45 @@
+id: ds-017
+domain: data-science
+split: test
+persona: formal-researcher
+difficulty: medium
+subtopic: "pandas: missing data (fillna, dropna, interpolation)"
+prompt: |
+  temps.csv contains columns time (timestamps such as "2024-02-01 05:00", unevenly spaced) and temp (float, some
+  values missing). Fill the interior gaps by linear interpolation weighted by the actual elapsed time between
+  observations (not by row position). Leading and trailing missing values (before the first or after the last
+  observed temperature) must remain NaN. Return a pandas Series named result containing the temperatures, indexed
+  by a DatetimeIndex built from the time column, in file order.
+files:
+  temps.csv: |
+    time,temp
+    2024-02-01 00:00,
+    2024-02-01 01:00,10.0
+    2024-02-01 02:00,
+    2024-02-01 05:00,
+    2024-02-01 06:00,16.0
+    2024-02-01 08:00,
+    2024-02-01 09:00,20.0
+    2024-02-01 10:00,
+test: |
+  import math as _m
+  import pandas as _pd
+  assert isinstance(result, _pd.Series)
+  assert isinstance(result.index, _pd.DatetimeIndex)
+  assert [t.strftime("%H:%M") for t in result.index] == ["00:00", "01:00", "02:00", "05:00", "06:00", "08:00", "09:00", "10:00"]
+  _exp = [None, 10.0, 11.2, 14.8, 16.0, 16.0 + 8.0 / 3.0, 20.0, None]
+  for _g, _e in zip(result.tolist(), _exp):
+      if _e is None:
+          assert _m.isnan(float(_g))
+      else:
+          assert abs(float(_g) - _e) < 1e-6, (_g, _e)
+reference: |
+  import pandas as pd
+  df = pd.read_csv("temps.csv", parse_dates=["time"])
+  s = df.set_index("time")["temp"]
+  result = s.interpolate(method="time", limit_area="inside")
+broken: |
+  import pandas as pd
+  df = pd.read_csv("temps.csv", parse_dates=["time"])
+  s = df.set_index("time")["temp"]
+  result = s.interpolate(limit_area="inside")

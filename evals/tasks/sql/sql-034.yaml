@@ -1,0 +1,30 @@
+id: sql-034
+domain: sql
+split: test
+persona: detailed-analyst
+difficulty: medium
+subtopic: CASE expressions and NULL handling
+prompt: Finance asked me for invoiced totals per customer. The table is invoice_lines(id, customer, qty, unit_price,
+  discount). Each line is worth qty * unit_price minus discount, where discount is an absolute amount and a NULL
+  discount means no discount (treat it as 0). I need customer and their total across all lines, ordered by total
+  from highest to lowest; if two customers have the same total, put them in alphabetical order of customer.
+db_setup: |
+  CREATE TABLE invoice_lines (id INTEGER PRIMARY KEY, customer TEXT, qty INTEGER, unit_price REAL, discount REAL);
+  INSERT INTO invoice_lines VALUES
+   (1,'Acme',10,4.5,NULL),(2,'Acme',2,100,15),(3,'Birch',1,250,NULL),(4,'Birch',3,20,5),(5,'Cobalt',5,30,NULL),
+   (6,'Cobalt',1,80,0),(7,'Dune',4,25,NULL),(8,'Acme',1,12,2),(9,'Elm',2,50,NULL),(10,'Fjord',3,40,20);
+expect:
+  ordered: true
+  rows:
+  - [Birch, 305]
+  - [Acme, 240]
+  - [Cobalt, 230]
+  - [Dune, 100]
+  - [Elm, 100]
+  - [Fjord, 100]
+reference: |
+  SELECT customer, SUM(qty * unit_price - COALESCE(discount, 0)) AS total
+  FROM invoice_lines GROUP BY customer ORDER BY total DESC, customer ASC;
+broken: |
+  SELECT customer, SUM(qty * unit_price - discount) AS total
+  FROM invoice_lines GROUP BY customer ORDER BY total DESC, customer ASC;

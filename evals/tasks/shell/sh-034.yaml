@@ -1,0 +1,67 @@
+id: sh-034
+domain: shell
+split: test
+persona: detailed-analyst
+difficulty: easy
+subtopic: "tar/gzip and file manipulation (rename, move, copy)"
+prompt: |
+  Each month the partner uploads CSV files into incoming/, and before we process them we keep a copy in archive/ for
+  compliance. archive/ does not exist yet, so it has to be created. Please copy every .csv file that sits directly in
+  incoming/ (not other file types) into archive/, giving each copy the prefix `2024-06_` in front of its original name
+  (so incoming/orders.csv becomes archive/2024-06_orders.csv). The originals must stay where they are, because the
+  processing job reads them from incoming/ afterwards. Nothing needs to be printed.
+files:
+  incoming/orders.csv: |
+    id,total
+    1,20.00
+  incoming/refunds.csv: |
+    id,amount
+    9,5.00
+  incoming/store list.csv: |
+    store,city
+    S1,Lagos
+  incoming/readme.txt: |
+    uploaded by partner
+  incoming/orders.csv.part: |
+    id,total
+    2,99.00
+  incoming/done/may_orders.csv: |
+    id,total
+    0,1.00
+expect:
+  absent:
+    - archive/2024-06_readme.txt
+    - archive/2024-06_orders.csv.part
+    - archive/2024-06_may_orders.csv
+    - archive/2024-06_done
+    - archive/done
+    - archive/readme.txt
+  files:
+    archive/2024-06_orders.csv: |
+      id,total
+      1,20.00
+    archive/2024-06_refunds.csv: |
+      id,amount
+      9,5.00
+    archive/2024-06_store list.csv: |
+      store,city
+      S1,Lagos
+    incoming/orders.csv: |
+      id,total
+      1,20.00
+    incoming/refunds.csv: |
+      id,amount
+      9,5.00
+    incoming/store list.csv: |
+      store,city
+      S1,Lagos
+reference: |
+  mkdir -p archive
+  for f in incoming/*.csv; do
+    cp -- "$f" "archive/2024-06_${f##*/}"
+  done
+broken: |
+  mkdir -p archive
+  for f in incoming/*.csv; do
+    mv -- "$f" "archive/2024-06_${f##*/}"
+  done

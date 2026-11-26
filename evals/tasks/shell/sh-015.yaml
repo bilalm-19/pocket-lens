@@ -1,0 +1,49 @@
+id: sh-015
+domain: shell
+split: dev
+persona: senior-engineer
+difficulty: hard
+subtopic: "CSV or log summarising with standard tools"
+prompt: |
+  app.log: each line is a timestamp followed by space-separated key=value pairs (values never contain spaces or `=`).
+  Pair order varies from line to line and some lines carry extra keys; match keys exactly (e.g. `upstream_svc` is not
+  `svc`). Per value of `svc`, print `svc requests errors avg_latency`: requests = number of lines, errors = lines with
+  `level=ERROR`, avg_latency = mean of `latency_ms` over all its lines, truncated to an integer (floor). Sort by errors
+  descending, then svc ascending.
+files:
+  app.log: |
+    2024-03-01T10:00:01Z level=INFO svc=auth latency_ms=120 path=/login
+    2024-03-01T10:00:02Z svc=billing level=INFO latency_ms=80
+    2024-03-01T10:00:02Z latency_ms=40 svc=search level=INFO q=shoes
+    2024-03-01T10:00:03Z level=ERROR svc=auth latency_ms=340 path=/login user=ana
+    2024-03-01T10:00:04Z level=ERROR upstream_svc=billing svc=gateway latency_ms=3000
+    2024-03-01T10:00:05Z user=bo level=INFO svc=auth latency_ms=96
+    2024-03-01T10:00:06Z svc=billing latency_ms=1200 level=ERROR code=PAY_TIMEOUT
+    2024-03-01T10:00:07Z level=INFO svc=search latency_ms=45
+    2024-03-01T10:00:08Z latency_ms=210 level=WARN svc=auth
+    2024-03-01T10:00:09Z level=INFO svc=billing latency_ms=75 invoice=88
+    2024-03-01T10:00:10Z svc=gateway level=INFO latency_ms=15 upstream_svc=search
+    2024-03-01T10:00:11Z level=INFO latency_ms=38 svc=search
+    2024-03-01T10:00:12Z svc=auth level=ERROR latency_ms=500
+    2024-03-01T10:00:13Z code=CARD_DECLINED level=ERROR svc=billing latency_ms=900
+expect:
+  stdout: |
+    auth 5 2 253
+    billing 4 2 563
+    gateway 2 1 1507
+    search 3 0 41
+reference: |
+  awk '{
+    delete kv
+    for (i = 2; i <= NF; i++) { p = index($i, "="); kv[substr($i, 1, p - 1)] = substr($i, p + 1) }
+    s = kv["svc"]; n[s]++; sum[s] += kv["latency_ms"]
+    if (kv["level"] == "ERROR") e[s]++
+  }
+  END { for (s in n) printf "%s %d %d %d\n", s, n[s], e[s], int(sum[s] / n[s]) }' app.log | sort -k3,3nr -k1,1
+broken: |
+  awk '{
+    split($2, a, "="); split($3, b, "="); split($4, c, "=")
+    s = b[2]; n[s]++; sum[s] += c[2]
+    if (a[2] == "ERROR") e[s]++
+  }
+  END { for (s in n) printf "%s %d %d %d\n", s, n[s], e[s], int(sum[s] / n[s]) }' app.log | sort -k3,3nr -k1,1

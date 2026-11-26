@@ -1,0 +1,59 @@
+id: sh-010
+domain: shell
+split: dev
+persona: messy-typist
+difficulty: medium
+subtopic: "loops, conditionals, and variables in a short script"
+prompt: |
+  need a quick script for the exam results, scores.txt has one student per line "name score" (name is one word, score
+  is a whole number 0-100). go thru it line by line in file order and print "name PASS" if score is 50 or more,
+  otherwise "name FAIL" . skip any line thats blank or starts with # . then at the very end print one line
+  "passed=X failed=Y" with the totals. thx
+files:
+  scores.txt: |
+    # midterm results
+    amira 72
+    ben 49
+    chloe 50
+
+    dmitri 100
+    # late submissions
+    elif 0
+    fatima 51
+    gus 50
+    hana 8
+expect:
+  stdout: |
+    amira PASS
+    ben FAIL
+    chloe PASS
+    dmitri PASS
+    elif FAIL
+    fatima PASS
+    gus PASS
+    hana FAIL
+    passed=5 failed=3
+reference: |
+  passed=0
+  failed=0
+  while read -r name score; do
+    [[ -z "$name" || "$name" == \#* ]] && continue
+    if (( score >= 50 )); then
+      echo "$name PASS"; passed=$((passed + 1))
+    else
+      echo "$name FAIL"; failed=$((failed + 1))
+    fi
+  done < scores.txt
+  echo "passed=$passed failed=$failed"
+broken: |
+  passed=0
+  failed=0
+  while read -r name score; do
+    [[ -z "$name" || "$name" == \#* ]] && continue
+    if (( score > 50 )); then
+      echo "$name PASS"; passed=$((passed + 1))
+    else
+      echo "$name FAIL"; failed=$((failed + 1))
+    fi
+  done < scores.txt
+  echo "passed=$passed failed=$failed"

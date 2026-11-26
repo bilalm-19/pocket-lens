@@ -1,0 +1,36 @@
+id: ds-011
+domain: data-science
+split: test
+persona: beginner
+difficulty: easy
+subtopic: "pandas: pivot, melt, reshaping"
+prompt: |
+  I'm a teacher learning Python. My file grades.csv has one row per student and one column per quiz (student, q1,
+  q2, q3). I think I need to "unpivot" it? I want a long table with one row per student per quiz, with the columns
+  student, quiz, score (quiz holds the text "q1", "q2" or "q3"). Please sort it by student name A to Z and then by
+  quiz, reset the index to 0, 1, 2, ..., and save it in a variable called result.
+files:
+  grades.csv: |
+    student,q1,q2,q3
+    zoe,7,9,8
+    adam,5,6,10
+    mia,9,9,7
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["student", "quiz", "score"]
+  _rows = [(str(a), str(b), int(c)) for a, b, c in result.itertuples(index=False)]
+  assert _rows == [("adam", "q1", 5), ("adam", "q2", 6), ("adam", "q3", 10),
+                   ("mia", "q1", 9), ("mia", "q2", 9), ("mia", "q3", 7),
+                   ("zoe", "q1", 7), ("zoe", "q2", 9), ("zoe", "q3", 8)]
+  assert list(result.index) == list(range(9))
+reference: |
+  import pandas as pd
+  df = pd.read_csv("grades.csv")
+  result = df.melt(id_vars="student", var_name="quiz", value_name="score")
+  result = result.sort_values(["student", "quiz"]).reset_index(drop=True)
+broken: |
+  import pandas as pd
+  df = pd.read_csv("grades.csv")
+  result = df.melt(id_vars="student", var_name="quiz", value_name="score")
+  result = result.sort_values(["quiz", "student"]).reset_index(drop=True)

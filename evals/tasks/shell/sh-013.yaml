@@ -1,0 +1,38 @@
+id: sh-013
+domain: shell
+split: dev
+persona: terse-dev
+difficulty: medium
+subtopic: "tar/gzip and file manipulation (rename, move, copy)"
+prompt: "img/: rename every *.jpeg to same name with .jpg instead (only the final .jpeg ext, names can have spaces, don't touch other files). then print the file names in img/ one per line, sorted"
+files:
+  img/cat.jpeg: "cat\n"
+  img/summer trip.jpeg: "beach\n"
+  img/logo.jpeg.png: "logo\n"
+  img/old.jpg: "old\n"
+  img/jpeg-guide.txt: "guide\n"
+  img/a.b.jpeg: "ab\n"
+expect:
+  stdout: |
+    a.b.jpg
+    cat.jpg
+    jpeg-guide.txt
+    logo.jpeg.png
+    old.jpg
+    summer trip.jpg
+  files:
+    img/cat.jpg: "cat\n"
+    img/summer trip.jpg: "beach\n"
+    img/a.b.jpg: "ab\n"
+    img/logo.jpeg.png: "logo\n"
+    img/old.jpg: "old\n"
+reference: |
+  for f in img/*.jpeg; do
+    mv -- "$f" "${f%.jpeg}.jpg"
+  done
+  ls img | sort
+broken: |
+  for f in img/*.jpeg; do
+    mv -- "$f" "${f%%.*}.jpg"
+  done
+  ls img | sort

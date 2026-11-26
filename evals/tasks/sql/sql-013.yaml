@@ -1,0 +1,36 @@
+id: sql-013
+domain: sql
+split: dev
+persona: detailed-analyst
+difficulty: easy
+subtopic: CASE expressions and NULL handling
+prompt: 'Our CRM export has a contacts table with columns id, name, mobile, home_phone and work_phone. The call-center
+  team wants a single ''preferred phone'' per contact: use mobile if present, otherwise home_phone, otherwise work_phone,
+  and if none of them is present use the text ''no phone''. Be careful: the export is messy and a missing number
+  is stored either as NULL or as an empty string '''', both mean missing. Return id, name and the preferred phone,
+  ordered by id.'
+db_setup: |
+  CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT, mobile TEXT, home_phone TEXT, work_phone TEXT);
+  INSERT INTO contacts VALUES
+   (1,'Rosa Diaz','555-0101',NULL,'555-0199'),(2,'Ken Ito','','555-0202',NULL),(3,'Mia Wong',NULL,NULL,'555-0303'),
+   (4,'Omar Haddad','','',''),(5,'Lena Fischer',NULL,'555-0505','555-0506'),(6,'Joe Park',NULL,NULL,NULL),
+   (7,'Ana Silva','555-0707','555-0708',''),(8,'Raj Patel',NULL,'','555-0808');
+expect:
+  ordered: true
+  rows:
+  - [1, Rosa Diaz, 555-0101]
+  - [2, Ken Ito, 555-0202]
+  - [3, Mia Wong, 555-0303]
+  - [4, Omar Haddad, no phone]
+  - [5, Lena Fischer, 555-0505]
+  - [6, Joe Park, no phone]
+  - [7, Ana Silva, 555-0707]
+  - [8, Raj Patel, 555-0808]
+reference: |
+  SELECT id, name,
+         COALESCE(NULLIF(mobile, ''), NULLIF(home_phone, ''), NULLIF(work_phone, ''), 'no phone') AS preferred
+  FROM contacts ORDER BY id;
+broken: |
+  SELECT id, name,
+         COALESCE(mobile, home_phone, work_phone, 'no phone') AS preferred
+  FROM contacts ORDER BY id;

@@ -1,0 +1,37 @@
+id: sql-003
+domain: sql
+split: dev
+persona: beginner
+difficulty: medium
+subtopic: joins (inner, left) with aggregation
+prompt: 'Hi, I''m new to SQL. I have a departments table (id, name) and an employees table (id, name, dept_id, salary),
+  and I think I need to ''merge'' them. For EVERY department I want to see its name, how many employees it has,
+  and the total of their salaries. Some departments have nobody in them yet; those should still show up with 0 employees
+  and a total of 0 (not empty). A few employees have no department (dept_id is NULL) and should just be left out.
+  One employee has no salary filled in (NULL): count them as an employee but they add nothing to the total. Columns
+  in this order: department name, employee count, total salary. Any row order is fine.'
+db_setup: |
+  CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, dept_id INTEGER, salary INTEGER);
+  INSERT INTO departments VALUES (1,'Engineering'),(2,'Marketing'),(3,'Legal'),(4,'Support'),(5,'Research');
+  INSERT INTO employees VALUES
+   (1,'Anya',1,98000),(2,'Bilal',1,105000),(3,'Carmen',1,87000),(4,'Dmitri',1,112000),
+   (5,'Elif',2,64000),(6,'Femi',2,71000),
+   (7,'Goran',4,45000),(8,'Hiba',4,NULL),(9,'Ilse',4,47000),
+   (10,'Jasper',NULL,52000),(11,'Kemal',NULL,60000);
+expect:
+  ordered: false
+  rows:
+  - [Engineering, 4, 402000]
+  - [Marketing, 2, 135000]
+  - [Legal, 0, 0]
+  - [Support, 3, 92000]
+  - [Research, 0, 0]
+reference: |
+  SELECT d.name, COUNT(e.id) AS headcount, COALESCE(SUM(e.salary), 0) AS total_salary
+  FROM departments d LEFT JOIN employees e ON e.dept_id = d.id
+  GROUP BY d.id, d.name;
+broken: |
+  SELECT d.name, COUNT(e.id) AS headcount, COALESCE(SUM(e.salary), 0) AS total_salary
+  FROM departments d JOIN employees e ON e.dept_id = d.id
+  GROUP BY d.id, d.name;

@@ -1,0 +1,31 @@
+id: sh-006
+domain: shell
+split: dev
+persona: formal-researcher
+difficulty: medium
+subtopic: "sed and awk transformations"
+prompt: |
+  The file people.tsv is tab-separated with a header row `id<TAB>name<TAB>height_cm`; names may contain spaces but
+  never tabs or commas. Produce people.csv, comma-separated, with the columns reordered and converted as follows:
+  header `name,id,height_in`, then one row per input data row in the original order, where height_in is height_cm
+  divided by 2.54, printed with exactly one decimal place (printf-style %.1f rounding). Rows whose height_cm cell is
+  empty must be kept, with an empty height_in cell. Nothing needs to be printed to stdout.
+files:
+  people.tsv: "id\tname\theight_cm\n7\tAda Lovelace\t165\n12\tAlan Turing\t178\n3\tGrace Brewster Hopper\t\n21\tLinus\t180.5\n5\tMary Ann Evans\t152.4\n"
+expect:
+  files:
+    people.csv: |
+      name,id,height_in
+      Ada Lovelace,7,65.0
+      Alan Turing,12,70.1
+      Grace Brewster Hopper,3,
+      Linus,21,71.1
+      Mary Ann Evans,5,60.0
+reference: |
+  awk -F'\t' 'BEGIN{OFS=","}
+    NR==1 {print "name","id","height_in"; next}
+    { h = ($3 == "") ? "" : sprintf("%.1f", $3/2.54); print $2, $1, h }' people.tsv > people.csv
+broken: |
+  awk 'BEGIN{OFS=","}
+    NR==1 {print "name","id","height_in"; next}
+    { h = ($3 == "") ? "" : sprintf("%.1f", $3/2.54); print $2, $1, h }' people.tsv > people.csv

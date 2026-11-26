@@ -1,0 +1,43 @@
+id: sql-039
+domain: sql
+split: test
+persona: detailed-analyst
+difficulty: medium
+subtopic: 'DML: insert / update / delete, checked by table state afterwards'
+prompt: Each month I append a summary to our reporting table, and now it's March's turn. The source is orders(id,
+  region, ordered_at, amount, status), where ordered_at is a timestamp like '2025-03-31 16:45:00'. The target is
+  monthly_summary(month, region, order_count, revenue), which already holds February rows that must stay untouched.
+  Insert one row per region for March 2025 (any time on any day from March 1 to March 31) with month = '2025-03',
+  the number of orders and the sum of amount, counting only orders whose status is not 'cancelled'. Regions with
+  no qualifying March orders get no row.
+db_setup: |
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, region TEXT, ordered_at TEXT, amount REAL, status TEXT);
+  CREATE TABLE monthly_summary (month TEXT, region TEXT, order_count INTEGER, revenue REAL);
+  INSERT INTO orders VALUES
+   (1,'east','2025-02-14 10:00:00',120,'paid'),(2,'east','2025-03-01 00:00:00',200,'paid'),
+   (3,'east','2025-03-31 16:45:00',80,'paid'),(4,'west','2025-03-10 12:00:00',150,'cancelled'),
+   (5,'west','2025-03-12 09:00:00',60,'paid'),(6,'north','2025-03-31 23:59:59',300,'paid'),
+   (7,'south','2025-04-01 00:00:00',90,'paid'),(8,'west','2025-03-20 14:00:00',40.5,'paid'),
+   (9,'south','2025-03-05 08:00:00',75,'cancelled'),(10,'east','2025-03-15 11:11:00',19.99,'refunded');
+  INSERT INTO monthly_summary VALUES ('2025-02','east',1,120.0),('2025-02','west',3,310.0);
+expect:
+  ordered: true
+  post_query: SELECT month, region, order_count, revenue FROM monthly_summary ORDER BY month, region
+  rows:
+  - [2025-02, east, 1, 120]
+  - [2025-02, west, 3, 310]
+  - [2025-03, east, 3, 299.99]
+  - [2025-03, north, 1, 300]
+  - [2025-03, west, 2, 100.5]
+reference: |
+  INSERT INTO monthly_summary (month, region, order_count, revenue)
+  SELECT '2025-03', region, COUNT(*), SUM(amount)
+  FROM orders
+  WHERE strftime('%Y-%m', ordered_at) = '2025-03' AND status <> 'cancelled'
+  GROUP BY region;
+broken: |
+  INSERT INTO monthly_summary (month, region, order_count, revenue)
+  SELECT '2025-03', region, COUNT(*), SUM(amount)
+  FROM orders
+  WHERE ordered_at BETWEEN '2025-03-01' AND '2025-03-31' AND status <> 'cancelled'
+  GROUP BY region;

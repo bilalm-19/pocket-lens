@@ -1,0 +1,42 @@
+id: sql-002
+domain: sql
+split: dev
+persona: detailed-analyst
+difficulty: easy
+subtopic: joins (inner, left) with aggregation
+prompt: 'We run a small community library and I''m preparing the quarterly engagement report. There is a members
+  table (id, name, joined_on) and a loans table (id, member_id, book_title, loan_date), where loans.member_id points
+  at members.id. Note that two different members can share the same name. I need one row per member, including members
+  who have never borrowed anything, with three columns: the member id, the member name, and the number of loans
+  they have (0 for members with no loans). Row order does not matter.'
+db_setup: |
+  CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT, joined_on TEXT);
+  CREATE TABLE loans (id INTEGER PRIMARY KEY, member_id INTEGER, book_title TEXT, loan_date TEXT);
+  INSERT INTO members VALUES
+   (1,'Priya Nair','2023-04-02'),(2,'Tom Becker','2023-06-11'),(3,'Sam Lee','2023-07-19'),
+   (4,'Grace Okafor','2024-01-05'),(5,'Sam Lee','2024-02-14'),(6,'Luis Ortega','2024-03-03'),
+   (7,'Hana Sato','2024-05-21'),(8,'Ben Adler','2024-08-30');
+  INSERT INTO loans VALUES
+   (1,1,'The Dispossessed','2024-09-01'),(2,1,'Piranesi','2024-09-15'),(3,1,'Kindred','2024-10-02'),
+   (4,2,'Dune','2024-09-03'),(5,3,'Beloved','2024-09-07'),(6,3,'Circe','2024-10-11'),
+   (7,6,'Middlemarch','2024-09-09'),(8,6,'Emma','2024-09-20'),(9,6,'Persuasion','2024-10-01'),
+   (10,6,'Ivanhoe','2024-10-19'),(11,7,'Solaris','2024-10-22');
+expect:
+  ordered: false
+  rows:
+  - [1, Priya Nair, 3]
+  - [2, Tom Becker, 1]
+  - [3, Sam Lee, 2]
+  - [4, Grace Okafor, 0]
+  - [5, Sam Lee, 0]
+  - [6, Luis Ortega, 4]
+  - [7, Hana Sato, 1]
+  - [8, Ben Adler, 0]
+reference: |
+  SELECT m.id, m.name, COUNT(l.id) AS loan_count
+  FROM members m LEFT JOIN loans l ON l.member_id = m.id
+  GROUP BY m.id, m.name;
+broken: |
+  SELECT m.id, m.name, COUNT(*) AS loan_count
+  FROM members m LEFT JOIN loans l ON l.member_id = m.id
+  GROUP BY m.id, m.name;

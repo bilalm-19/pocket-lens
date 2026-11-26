@@ -1,0 +1,41 @@
+id: sql-010
+domain: sql
+split: dev
+persona: beginner
+difficulty: easy
+subtopic: SQLite date and string functions
+prompt: 'I''m trying to count how many events we had each month in 2025. The table is events(id, title, starts_at)
+  and starts_at is text like ''2025-03-21 20:00'' (date plus a time). I''d like two columns: the month written as
+  ''YYYY-MM'' (for example ''2025-03'') and the number of events that started in that month. Only months of the
+  year 2025 that actually have events, sorted from January upwards.'
+db_setup: |
+  CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT, starts_at TEXT);
+  INSERT INTO events VALUES
+   (1,'Winter Fair','2024-12-15 10:00'),(2,'New Year Run','2025-01-01 00:00'),(3,'Book Club','2025-01-18 18:30'),
+   (4,'Hack Night','2025-01-30 19:00'),(5,'Chess Open','2025-02-08 09:00'),(6,'Spring Gala','2025-03-21 20:00'),
+   (7,'Book Club','2025-03-22 18:30'),(8,'Clean-up Day','2025-03-29 08:00'),(9,'Film Night','2025-05-02 21:00'),
+   (10,'Garden Tour','2025-06-14 11:00'),(11,'Book Club','2025-06-21 18:30'),(12,'Jazz Picnic','2025-07-04 16:00'),
+   (13,'Code Camp','2025-08-11 09:00'),(14,'Code Camp','2025-08-12 09:00'),(15,'Harvest Fest','2025-10-05 12:00'),
+   (16,'Book Club','2025-11-15 18:30'),(17,'Holiday Market','2025-12-13 10:00'),(18,'NYE Party','2025-12-31 21:00'),
+   (19,'New Year Run','2026-01-01 00:00');
+expect:
+  ordered: true
+  rows:
+  - [2025-01, 3]
+  - [2025-02, 1]
+  - [2025-03, 3]
+  - [2025-05, 1]
+  - [2025-06, 2]
+  - [2025-07, 1]
+  - [2025-08, 2]
+  - [2025-10, 1]
+  - [2025-11, 1]
+  - [2025-12, 2]
+reference: |
+  SELECT strftime('%Y-%m', starts_at) AS month, COUNT(*) AS n
+  FROM events WHERE strftime('%Y', starts_at) = '2025'
+  GROUP BY month ORDER BY month;
+broken: |
+  SELECT strftime('%Y-%m', starts_at) AS month, COUNT(*) AS n
+  FROM events WHERE starts_at BETWEEN '2025-01-01' AND '2025-12-31'
+  GROUP BY month ORDER BY month;

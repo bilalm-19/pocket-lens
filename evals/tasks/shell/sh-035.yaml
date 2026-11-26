@@ -1,0 +1,57 @@
+id: sh-035
+domain: shell
+split: test
+persona: messy-typist
+difficulty: medium
+subtopic: "tar/gzip and file manipulation (rename, move, copy)"
+prompt: |
+  disk is filling up :( pls gzip every .log file sitting directly in logs/ (so each one turns into name.log.gz and
+  the plain .log is gone) EXCEPT today.log, that one is still being written so leave it alone. dont go into the
+  subfolders of logs/ either, and leave files that arent .log as they are. nothing needs printing
+files:
+  logs/today.log: |
+    10:01 started
+  logs/2024-06-01.log: |
+    yesterday line 1
+    yesterday line 2
+  logs/2024-05-31.log: |
+    older
+  logs/api today.log: |
+    a different file, should be compressed
+  logs/notes.txt: |
+    keep me
+  logs/old/2024-01-01.log: |
+    in a subfolder, leave alone
+expect:
+  gz_files:
+    logs/2024-06-01.log.gz: |
+      yesterday line 1
+      yesterday line 2
+    logs/2024-05-31.log.gz: |
+      older
+    logs/api today.log.gz: |
+      a different file, should be compressed
+  absent:
+    - logs/2024-06-01.log
+    - logs/2024-05-31.log
+    - logs/api today.log
+    - logs/today.log.gz
+    - logs/notes.txt.gz
+    - logs/old/2024-01-01.log.gz
+  files:
+    logs/today.log: |
+      10:01 started
+    logs/notes.txt: |
+      keep me
+    logs/old/2024-01-01.log: |
+      in a subfolder, leave alone
+reference: |
+  for f in logs/*.log; do
+    [[ $f == logs/today.log ]] && continue
+    gzip -- "$f"
+  done
+broken: |
+  for f in logs/*.log; do
+    [[ $f == *today.log ]] && continue
+    gzip -- "$f"
+  done

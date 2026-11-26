@@ -1,0 +1,53 @@
+id: sql-011
+domain: sql
+split: dev
+persona: formal-researcher
+difficulty: hard
+subtopic: SQLite date and string functions
+prompt: 'Relation logins(id, user_id, login_at), where login_at is an ISO timestamp ''YYYY-MM-DD HH:MM:SS''. For
+  each user, compute the length of their longest streak: the maximum number of consecutive calendar days on each
+  of which the user logged in at least once. Multiple logins on the same day count as one day; streaks may cross
+  month and year boundaries. Users without logins do not appear. Output columns: user_id, longest_streak (integer);
+  order by user_id ascending.'
+db_setup: |
+  CREATE TABLE logins (id INTEGER PRIMARY KEY, user_id INTEGER, login_at TEXT);
+  INSERT INTO logins (user_id, login_at) VALUES
+   (1,'2025-01-29 08:00:00'),(1,'2025-01-29 21:00:00'),(1,'2025-01-30 09:00:00'),(1,'2025-01-31 10:00:00'),
+   (1,'2025-02-01 07:00:00'),(1,'2025-02-01 22:00:00'),(1,'2025-02-03 12:00:00'),(1,'2025-02-04 12:00:00'),
+   (2,'2025-03-01 09:00:00'),(2,'2025-03-02 09:00:00'),(2,'2025-03-02 13:00:00'),(2,'2025-03-02 18:00:00'),
+   (2,'2025-03-04 08:00:00'),(2,'2025-03-05 08:00:00'),(2,'2025-03-06 08:00:00'),
+   (3,'2025-04-10 10:10:10'),
+   (4,'2024-12-30 23:00:00'),(4,'2024-12-31 01:00:00'),(4,'2025-01-01 12:00:00'),(4,'2025-01-02 06:00:00'),
+   (4,'2025-01-02 07:00:00'),(4,'2025-01-05 09:00:00'),(4,'2025-01-06 09:00:00'),
+   (5,'2025-02-10 08:00:00'),(5,'2025-02-10 09:00:00'),(5,'2025-02-10 10:00:00'),(5,'2025-02-12 08:00:00'),
+   (5,'2025-02-13 08:00:00');
+expect:
+  ordered: true
+  rows:
+  - [1, 4]
+  - [2, 3]
+  - [3, 1]
+  - [4, 4]
+  - [5, 2]
+reference: |
+  WITH days AS (
+    SELECT DISTINCT user_id, date(login_at) AS d FROM logins
+  ), grp AS (
+    SELECT user_id, d,
+           julianday(d) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY d) AS g
+    FROM days
+  ), runs AS (
+    SELECT user_id, g, COUNT(*) AS len FROM grp GROUP BY user_id, g
+  )
+  SELECT user_id, MAX(len) AS longest_streak FROM runs GROUP BY user_id ORDER BY user_id;
+broken: |
+  WITH days AS (
+    SELECT user_id, date(login_at) AS d FROM logins
+  ), grp AS (
+    SELECT user_id, d,
+           julianday(d) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY d) AS g
+    FROM days
+  ), runs AS (
+    SELECT user_id, g, COUNT(DISTINCT d) AS len FROM grp GROUP BY user_id, g
+  )
+  SELECT user_id, MAX(len) AS longest_streak FROM runs GROUP BY user_id ORDER BY user_id;

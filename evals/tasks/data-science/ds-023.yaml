@@ -1,0 +1,33 @@
+id: ds-023
+domain: data-science
+split: test
+persona: senior-engineer
+difficulty: easy
+subtopic: "numpy: array creation, slicing, boolean indexing"
+prompt: |
+  vals.txt: one float per line. `result` = 1-D integer numpy array of the 0-based
+  positions whose value is strictly greater than the array mean, ascending.
+files:
+  vals.txt: |
+    3.5
+    -2
+    10
+    7.25
+    0
+    12
+    4
+    6.5
+test: |
+  import numpy as _np
+  assert isinstance(result, _np.ndarray)
+  assert result.ndim == 1
+  assert result.dtype.kind in "iu"
+  assert result.tolist() == [2, 3, 5, 7]
+reference: |
+  import numpy as np
+  v = np.loadtxt("vals.txt")
+  result = np.flatnonzero(v > v.mean())
+broken: |
+  import numpy as np
+  v = np.loadtxt("vals.txt")
+  result = np.argwhere(v > v.mean())

@@ -31,6 +31,13 @@ def cmd_validate(a) -> int:
     return 1 if problems else 0
 
 
+def cmd_scoreboard(a) -> int:
+    from . import scoreboard
+
+    print(scoreboard.update(a.out, a.runs, a.split))
+    return 0
+
+
 def cmd_hash(a) -> int:
     print(dataset_hash(a.tasks))
     return 0
@@ -57,6 +64,12 @@ def main(argv=None) -> int:
     h = sub.add_parser("hash", help="content hash of the eval tasks (for the freeze policy)")
     h.add_argument("--tasks", default="evals/tasks")
     h.set_defaults(fn=cmd_hash)
+
+    s = sub.add_parser("scoreboard", help="regenerate the tables in results/SCOREBOARD.md from run summaries")
+    s.add_argument("--runs", default="results/runs")
+    s.add_argument("--out", default="results/SCOREBOARD.md")
+    s.add_argument("--split", default="test", choices=["dev", "test", "all"])
+    s.set_defaults(fn=cmd_scoreboard)
 
     a = p.parse_args(argv)
     return a.fn(a)

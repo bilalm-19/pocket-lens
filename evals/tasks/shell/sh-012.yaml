@@ -1,0 +1,85 @@
+id: sh-012
+domain: shell
+split: dev
+persona: formal-researcher
+difficulty: hard
+subtopic: "functions and positional parameters"
+prompt: |
+  Implement a bash function `colstats FILE COLUMN` and use it as specified below.
+
+  Input format: FILE is a comma-separated file without quoting; its first line is a header of column names. The
+  position of a given column differs between files, so the column must be located by exact (whole-name) match against
+  the header. Data cells are numbers (possibly negative or fractional) or empty.
+
+  Behaviour: considering only the non-empty cells of COLUMN, print one line
+  `FILE COLUMN n=<count> min=<min> max=<max> mean=<mean>` where min, max and mean are formatted with exactly two
+  decimals (printf %.2f) and mean is the arithmetic mean of the non-empty cells. Empty cells are excluded from the
+  count, minimum, maximum and mean (they are not zero). If COLUMN is not a header name of FILE, print
+  `FILE COLUMN missing` and make the function return status 1; otherwise it returns 0.
+
+  Invocation: call the function, in this order, for (sensors_a.csv, temp), (sensors_a.csv, humidity),
+  (sensors_b.csv, temp), (sensors_b.csv, pressure). Finally print `failures=K`, where K is the number of those calls
+  that returned a non-zero status. The script as a whole must exit with status 0.
+files:
+  sensors_a.csv: |
+    ts,temp,humidity,site
+    1,21.5,40,north
+    2,,42,north
+    3,-3.25,,south
+    4,18,55,south
+    5,25.75,38,east
+  sensors_b.csv: |
+    site,ts,temp_max,humidity,temp
+    north,1,99,41,19
+    north,2,98,,20.5
+    south,3,97,60,
+    south,4,96,58,-1
+    east,5,95,47,30.5
+expect:
+  exit_code: 0
+  stdout: |
+    sensors_a.csv temp n=4 min=-3.25 max=25.75 mean=15.50
+    sensors_a.csv humidity n=4 min=38.00 max=55.00 mean=43.75
+    sensors_b.csv temp n=4 min=-1.00 max=30.50 mean=17.25
+    sensors_b.csv pressure missing
+    failures=1
+reference: |
+  colstats() {
+    local file=$1 col=$2
+    awk -F, -v col="$col" -v file="$file" '
+      NR == 1 { for (i = 1; i <= NF; i++) if ($i == col) c = i
+                if (!c) { print file, col, "missing"; bad = 1; exit 1 }
+                next }
+      $c != "" { v = $c + 0; n++; s += v
+                 if (n == 1 || v < mn) mn = v
+                 if (n == 1 || v > mx) mx = v }
+      END { if (bad) exit 1
+            printf "%s %s n=%d min=%.2f max=%.2f mean=%.2f\n", file, col, n, mn, mx, s / n }
+    ' "$file"
+  }
+  failures=0
+  colstats sensors_a.csv temp || failures=$((failures + 1))
+  colstats sensors_a.csv humidity || failures=$((failures + 1))
+  colstats sensors_b.csv temp || failures=$((failures + 1))
+  colstats sensors_b.csv pressure || failures=$((failures + 1))
+  echo "failures=$failures"
+broken: |
+  colstats() {
+    local file=$1 col=$2
+    awk -F, -v col="$col" -v file="$file" '
+      NR == 1 { for (i = 1; i <= NF; i++) if ($i == col) c = i
+                if (!c) { print file, col, "missing"; bad = 1; exit 1 }
+                next }
+      { v = $c + 0; n++; s += v
+        if (n == 1 || v < mn) mn = v
+        if (n == 1 || v > mx) mx = v }
+      END { if (bad) exit 1
+            printf "%s %s n=%d min=%.2f max=%.2f mean=%.2f\n", file, col, n, mn, mx, s / n }
+    ' "$file"
+  }
+  failures=0
+  colstats sensors_a.csv temp || failures=$((failures + 1))
+  colstats sensors_a.csv humidity || failures=$((failures + 1))
+  colstats sensors_b.csv temp || failures=$((failures + 1))
+  colstats sensors_b.csv pressure || failures=$((failures + 1))
+  echo "failures=$failures"

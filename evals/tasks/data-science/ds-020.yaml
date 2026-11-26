@@ -1,0 +1,34 @@
+id: ds-020
+domain: data-science
+split: test
+persona: messy-typist
+difficulty: easy
+subtopic: "pandas: string methods and apply/vectorization"
+prompt: |
+  so the price column in listings.csv came out as text with dollar signs and thousands commas like "$1,299.50"
+  and i cant do math on it. can u turn it into actual numbers, i want a pandas Series of floats called result
+  (same order as the file, one value per row) so like "$1,299.50" becomes 1299.5
+files:
+  listings.csv: |
+    title,price
+    sofa,"$1,299.50"
+    lamp,$45
+    rug,$0.99
+    desk,"$2,000"
+    bed,"$12,345.67"
+    chair,$310.10
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.Series)
+  _exp = [1299.5, 45.0, 0.99, 2000.0, 12345.67, 310.1]
+  assert len(result) == 6
+  assert all(abs(float(a) - b) < 1e-9 for a, b in zip(result.tolist(), _exp))
+  assert _pd.api.types.is_float_dtype(result.dtype)
+reference: |
+  import pandas as pd
+  df = pd.read_csv("listings.csv")
+  result = df["price"].str.replace(r"[$,]", "", regex=True).astype(float)
+broken: |
+  import pandas as pd
+  df = pd.read_csv("listings.csv")
+  result = df["price"].str.replace("$", "").str.split(",").str[0].astype(float)

@@ -1,0 +1,87 @@
+id: reg-008
+domain: regression
+split: test
+persona: senior-engineer
+difficulty: hard
+subtopic: "classes and small data structures"
+prompt: |
+  Python class IntervalSet over half-open integer intervals [start, end). Methods:
+  add(start, end): insert; ignore if start >= end. Overlapping OR touching intervals ([1,3) and [3,5)) must be
+  merged so stored intervals are always disjoint and non-adjacent.
+  intervals(): sorted list of (start, end) tuples.
+  `x in s` (__contains__): True iff some interval has start <= x < end.
+  total_length(): sum of (end - start).
+  Inputs are ints; return plain Python ints/bools/tuples.
+test: |
+  _s = IntervalSet()
+  assert _s.intervals() == [] and _s.total_length() == 0 and (0 in _s) is False
+  _s.add(5, 8)
+  _s.add(1, 3)
+  _s.add(3, 4)
+  assert _s.intervals() == [(1, 4), (5, 8)]
+  _s.add(10, 10)
+  _s.add(12, 11)
+  assert _s.intervals() == [(1, 4), (5, 8)]
+  _s.add(0, 20)
+  assert _s.intervals() == [(0, 20)]
+  _t = IntervalSet()
+  for _a, _b in [(10, 12), (1, 2), (4, 6), (2, 3), (7, 9), (5, 8)]:
+      _t.add(_a, _b)
+  assert _t.intervals() == [(1, 3), (4, 9), (10, 12)]
+  assert _t.total_length() == 2 + 5 + 2
+  assert (3 in _t) is False and (4 in _t) is True and (8 in _t) is True and (9 in _t) is False and (1 in _t) is True
+  _u = IntervalSet()
+  _u.add(1, 5)
+  _u.add(2, 3)
+  assert _u.intervals() == [(1, 5)]
+  assert IntervalSet().intervals() == [], "instances must not share state"
+reference: |
+  class IntervalSet:
+      def __init__(self):
+          self._iv = []
+
+      def add(self, start, end):
+          if start >= end:
+              return
+          merged = []
+          for a, b in self._iv:
+              if b < start or a > end:
+                  merged.append((a, b))
+              else:
+                  start, end = min(start, a), max(end, b)
+          merged.append((start, end))
+          self._iv = sorted(merged)
+
+      def intervals(self):
+          return list(self._iv)
+
+      def __contains__(self, x):
+          return any(a <= x < b for a, b in self._iv)
+
+      def total_length(self):
+          return sum(b - a for a, b in self._iv)
+broken: |
+  class IntervalSet:
+      def __init__(self):
+          self._iv = []
+
+      def add(self, start, end):
+          if start >= end:
+              return
+          merged = []
+          for a, b in self._iv:
+              if b <= start or a >= end:
+                  merged.append((a, b))
+              else:
+                  start, end = min(start, a), max(end, b)
+          merged.append((start, end))
+          self._iv = sorted(merged)
+
+      def intervals(self):
+          return list(self._iv)
+
+      def __contains__(self, x):
+          return any(a <= x < b for a, b in self._iv)
+
+      def total_length(self):
+          return sum(b - a for a, b in self._iv)

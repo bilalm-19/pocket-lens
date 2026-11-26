@@ -1,0 +1,53 @@
+id: ds-004
+domain: data-science
+split: dev
+persona: detailed-analyst
+difficulty: medium
+subtopic: "pandas: groupby and aggregation (named aggs, multiple stats)"
+prompt: |
+  I'm putting together the regional sales review. sales.csv has one row per deal with columns region, rep, units
+  and revenue. For each region I need three numbers: total_revenue (sum of revenue), avg_units (mean of units per
+  deal) and n_reps (number of distinct reps who closed deals in that region). Put this in a DataFrame named result,
+  indexed by region, with exactly the columns total_revenue, avg_units, n_reps in that order, and sort the rows by
+  total_revenue from highest to lowest.
+files:
+  sales.csv: |
+    region,rep,units,revenue
+    north,amy,10,1200.0
+    north,amy,4,480.0
+    north,bob,7,910.0
+    south,cat,12,1500.0
+    south,cat,3,300.0
+    south,cat,9,1170.0
+    east,dan,5,650.0
+    east,eve,8,1040.0
+    east,fox,2,260.0
+    west,gil,6,780.0
+    west,hal,11,1320.0
+    west,gil,1,130.0
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["total_revenue", "avg_units", "n_reps"]
+  assert [str(i) for i in result.index] == ["south", "north", "west", "east"]
+  _exp = {"south": (2970.0, 8.0, 1), "north": (2590.0, 7.0, 2), "west": (2230.0, 6.0, 2), "east": (1950.0, 5.0, 3)}
+  for _r, (_t, _u, _n) in _exp.items():
+      assert abs(float(result.loc[_r, "total_revenue"]) - _t) < 1e-6
+      assert abs(float(result.loc[_r, "avg_units"]) - _u) < 1e-6
+      assert int(result.loc[_r, "n_reps"]) == _n
+reference: |
+  import pandas as pd
+  df = pd.read_csv("sales.csv")
+  result = (
+      df.groupby("region")
+      .agg(total_revenue=("revenue", "sum"), avg_units=("units", "mean"), n_reps=("rep", "nunique"))
+      .sort_values("total_revenue", ascending=False)
+  )
+broken: |
+  import pandas as pd
+  df = pd.read_csv("sales.csv")
+  result = (
+      df.groupby("region")
+      .agg(total_revenue=("revenue", "sum"), avg_units=("units", "mean"), n_reps=("rep", "count"))
+      .sort_values("total_revenue", ascending=False)
+  )

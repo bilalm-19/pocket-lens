@@ -1,0 +1,35 @@
+id: sql-024
+domain: sql
+split: test
+persona: messy-typist
+difficulty: medium
+subtopic: group by / having
+prompt: trying to find our regulars.. orders table is orders(id, customer_id, order_date) date is like '2024-03-02'.
+  want customers who ordered in at least 3 DIFFERENT months of 2024 (3 orders in the same month only counts as 1
+  month, orders from other years dont count). show customer_id and how many distinct 2024 months they ordered in,
+  sorted by customer_id
+db_setup: |
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT);
+  INSERT INTO orders (customer_id, order_date) VALUES
+   (1,'2024-01-05'),(1,'2024-01-20'),(1,'2024-03-02'),(1,'2024-07-15'),
+   (2,'2024-02-01'),(2,'2024-02-10'),(2,'2024-02-28'),(2,'2024-05-05'),
+   (3,'2023-12-30'),(3,'2024-01-02'),(3,'2025-01-03'),(3,'2023-11-11'),
+   (4,'2024-04-01'),(4,'2024-08-01'),(4,'2024-12-31'),(4,'2024-12-01'),
+   (5,'2024-06-01'),(5,'2023-06-01'),(5,'2025-06-01'),(5,'2024-09-09'),(5,'2025-02-02'),
+   (6,'2024-01-01'),(6,'2024-02-01'),(6,'2024-03-01'),(6,'2024-04-01'),(6,'2024-05-01');
+expect:
+  ordered: true
+  rows:
+  - [1, 3]
+  - [4, 3]
+  - [6, 5]
+reference: |
+  SELECT customer_id, COUNT(DISTINCT strftime('%m', order_date)) AS months
+  FROM orders WHERE order_date >= '2024-01-01' AND order_date < '2025-01-01'
+  GROUP BY customer_id HAVING COUNT(DISTINCT strftime('%m', order_date)) >= 3
+  ORDER BY customer_id;
+broken: |
+  SELECT customer_id, COUNT(DISTINCT strftime('%m', order_date)) AS months
+  FROM orders WHERE order_date >= '2024-01-01' AND order_date < '2025-01-01'
+  GROUP BY customer_id HAVING COUNT(*) >= 3
+  ORDER BY customer_id;

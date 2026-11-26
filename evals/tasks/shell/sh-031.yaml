@@ -1,0 +1,58 @@
+id: sh-031
+domain: shell
+split: test
+persona: senior-engineer
+difficulty: medium
+subtopic: "functions and positional parameters"
+prompt: |
+  Write a bash function `ext_of PATH` (parameter expansion preferred, but any method is fine). It prints the
+  extension of the last path component: the text after its last dot. If that component has no dot, or its only dot is
+  the leading character (a dotfile), print `(none)`. Dots in directory names are irrelevant. For each line of
+  paths.txt, in order (lines may contain spaces), print `PATH -> EXT` using the function.
+files:
+  paths.txt: |
+    src/main.c
+    archive.tar.gz
+    .bashrc
+    v1.2/README
+    docs/notes.final.md
+    Makefile
+    build/.env.local
+    my dir.v2/photo.JPG
+    config/.gitignore
+expect:
+  stdout: |
+    src/main.c -> c
+    archive.tar.gz -> gz
+    .bashrc -> (none)
+    v1.2/README -> (none)
+    docs/notes.final.md -> md
+    Makefile -> (none)
+    build/.env.local -> local
+    my dir.v2/photo.JPG -> JPG
+    config/.gitignore -> (none)
+reference: |
+  ext_of() {
+    local name=${1##*/}
+    local rest=${name#.}
+    if [[ $rest == *.* ]]; then
+      echo "${rest##*.}"
+    else
+      echo "(none)"
+    fi
+  }
+  while IFS= read -r p; do
+    echo "$p -> $(ext_of "$p")"
+  done < paths.txt
+broken: |
+  ext_of() {
+    local p=$1
+    if [[ $p == *.* ]]; then
+      echo "${p##*.}"
+    else
+      echo "(none)"
+    fi
+  }
+  while IFS= read -r p; do
+    echo "$p -> $(ext_of "$p")"
+  done < paths.txt

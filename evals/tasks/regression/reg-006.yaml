@@ -1,0 +1,36 @@
+id: reg-006
+domain: regression
+split: test
+persona: messy-typist
+difficulty: medium
+subtopic: "recursion and simple algorithms"
+prompt: |
+  write me a python func expand(pattern) that expands brace groups like shell does, so "a{b,c}d{e,f}" gives
+  ["abde","abdf","acde","acdf"]. braces wont be nested but there can be any number of groups (or none, then u
+  just get [pattern]). keep the order: first group varies slowest, options in the order written. options can be
+  empty strings too like "x{,y}" -> ["x","xy"]. return a list of str. recursion is fine
+test: |
+  assert expand("a{b,c}d{e,f}") == ["abde", "abdf", "acde", "acdf"]
+  assert expand("plain") == ["plain"]
+  assert expand("") == [""]
+  assert expand("x{,y}") == ["x", "xy"]
+  assert expand("{1,2,3}-{a,b}") == ["1-a", "1-b", "2-a", "2-b", "3-a", "3-b"]
+  assert expand("img.{png,jpg}") == ["img.png", "img.jpg"]
+  assert expand("{a,b}{c,d}{e,f}") == ["ace", "acf", "ade", "adf", "bce", "bcf", "bde", "bdf"]
+reference: |
+  def expand(pattern):
+      start = pattern.find("{")
+      if start == -1:
+          return [pattern]
+      end = pattern.index("}", start)
+      head, options, tail = pattern[:start], pattern[start + 1:end].split(","), pattern[end + 1:]
+      rest = expand(tail)
+      return [head + opt + r for opt in options for r in rest]
+broken: |
+  def expand(pattern):
+      start = pattern.find("{")
+      if start == -1:
+          return [pattern]
+      end = pattern.index("}", start)
+      head, options, tail = pattern[:start], pattern[start + 1:end].split(","), pattern[end + 1:]
+      return [head + opt + tail for opt in options]

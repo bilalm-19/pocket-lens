@@ -1,0 +1,49 @@
+id: sh-040
+domain: shell
+split: test
+persona: formal-researcher
+difficulty: hard
+subtopic: "CSV or log summarising with standard tools"
+prompt: |
+  auth.log contains one event per line: `EPOCH USER ACTION`, where EPOCH is an integer timestamp in seconds, USER is a
+  single word and ACTION is `login` or `logout`. Lines are NOT in chronological order; process each user's events in
+  ascending EPOCH order (timestamps are all distinct). Session semantics per user: a login while the user is not logged
+  in opens a session; a login while a session is already open is ignored (the original start time is kept); a logout
+  while a session is open closes it and contributes (logout EPOCH - login EPOCH) seconds; a logout with no open session
+  is ignored; a session still open after the last event contributes nothing. Print `USER SECONDS` (total seconds of
+  closed sessions) for every user with at least one closed session, ordered by SECONDS descending, then USER ascending
+  in C byte order. Users without a closed session are omitted.
+files:
+  auth.log: |
+    1300 alice logout
+    1100 bob logout
+    1000 alice login
+    3000 bob login
+    1050 carol login
+    1600 frank logout
+    2100 alice login
+    1200 bob login
+    1400 dave login
+    1500 bob logout
+    2000 alice login
+    2200 erin login
+    1950 carol logout
+    2600 alice logout
+    1700 frank logout
+    2500 erin logout
+expect:
+  stdout: |
+    alice 900
+    carol 900
+    bob 300
+    erin 300
+reference: |
+  sort -k1,1n auth.log | awk '
+    $3 == "login"  { if (!($2 in start)) start[$2] = $1 }
+    $3 == "logout" { if ($2 in start) { total[$2] += $1 - start[$2]; delete start[$2] } }
+    END { for (u in total) print u, total[u] }' | LC_ALL=C sort -k2,2nr -k1,1
+broken: |
+  awk '
+    $3 == "login"  { if (!($2 in start)) start[$2] = $1 }
+    $3 == "logout" { if ($2 in start) { total[$2] += $1 - start[$2]; delete start[$2] } }
+    END { for (u in total) print u, total[u] }' auth.log | LC_ALL=C sort -k2,2nr -k1,1

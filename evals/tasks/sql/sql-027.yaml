@@ -1,0 +1,32 @@
+id: sql-027
+domain: sql
+split: test
+persona: beginner
+difficulty: medium
+subtopic: subqueries and CTEs
+prompt: 'I want to find which departments pay better than the company as a whole. My table is employees(id, name,
+  dept, salary). The ''company average'' should be the average salary over all employees together (not an average
+  of the department averages). Show each department whose own average salary is higher than that company average,
+  with two columns: the dept and its average salary rounded to 2 decimals (as a number, not as formatted text).
+  I''m not sure if this needs a ''nested query''. Row order doesn''t matter.'
+db_setup: |
+  CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, salary INTEGER);
+  INSERT INTO employees (name, dept, salary) VALUES
+   ('s1','Support',38000),('s2','Support',40000),('s3','Support',42000),('s4','Support',39000),
+   ('s5','Support',41000),('s6','Support',40000),
+   ('e1','Engineering',98000),('e2','Engineering',102000),
+   ('a1','Sales',55000),('a2','Sales',60000),('a3','Sales',65000),
+   ('o1','Ops',54000),('o2','Ops',56000);
+expect:
+  ordered: false
+  rows:
+  - [Engineering, 100000]
+  - [Sales, 60000]
+reference: |
+  SELECT dept, ROUND(AVG(salary), 2) AS avg_salary
+  FROM employees GROUP BY dept
+  HAVING AVG(salary) > (SELECT AVG(salary) FROM employees);
+broken: |
+  SELECT dept, ROUND(AVG(salary), 2) AS avg_salary
+  FROM employees GROUP BY dept
+  HAVING AVG(salary) > (SELECT AVG(a) FROM (SELECT AVG(salary) AS a FROM employees GROUP BY dept));

@@ -1,0 +1,100 @@
+id: ds-037
+domain: data-science
+split: test
+persona: formal-researcher
+difficulty: medium
+subtopic: "sklearn: pipelines and cross-validation"
+prompt: |
+  wine.csv contains two numeric features, acidity and sugar, and a categorical target quality (low, mid, high).
+  Estimate the performance of DecisionTreeClassifier(max_depth=2, random_state=0) using
+  sklearn.model_selection.cross_validate with cv=StratifiedKFold(n_splits=4, shuffle=True, random_state=3) and the
+  two scorers "precision_macro" and "recall_macro". Return a dict named result with exactly the keys "precision"
+  and "recall", each mapped to the mean of the corresponding per-fold test scores as a Python float.
+files:
+  wine.csv: |
+    acidity,sugar,quality
+    0.465,1.622,low
+    0.099,2.591,low
+    2.579,2.149,low
+    3.152,6.359,high
+    2.012,3.065,low
+    0.678,0.563,low
+    2.609,3.607,mid
+    2.969,3.341,mid
+    1.823,4.627,mid
+    0.512,0.852,low
+    1.938,4.958,high
+    0.512,1.911,low
+    -0.033,0.836,low
+    3.448,5.126,mid
+    2.917,2.54,mid
+    2.039,5.217,mid
+    2.019,4.648,mid
+    1.886,6.101,high
+    2.334,4.21,mid
+    4.479,5.828,high
+    3.845,5.644,high
+    1.068,5.167,mid
+    2.722,1.779,mid
+    2.18,6.487,mid
+    0.114,4.227,low
+    2.431,4.995,mid
+    3.708,5.84,high
+    2.639,7.719,high
+    0.359,3.33,low
+    1.045,2.637,low
+    1.289,0.907,low
+    2.338,5.315,high
+    1.116,3.843,low
+    1.566,3.282,mid
+    -0.679,2.951,low
+    1.494,2.993,mid
+    1.689,2.764,low
+    1.791,5.186,mid
+    3.512,4.903,high
+    2.469,7.799,high
+    1.899,5.345,high
+    3.014,8.003,high
+    3.482,5.682,high
+    2.573,6.246,high
+    2.69,3.917,high
+    1.307,3.919,mid
+    1.823,4.463,low
+    2.655,6.408,high
+test: |
+  import numpy as _np
+  import pandas as _pd
+  from sklearn.metrics import precision_score as _ps, recall_score as _rs
+  from sklearn.model_selection import StratifiedKFold as _SKF
+  from sklearn.tree import DecisionTreeClassifier as _DT
+  _df = _pd.read_csv("wine.csv")
+  _X, _y = _df[["acidity", "sugar"]], _df["quality"]
+  _p, _r = [], []
+  for _a, _b in _SKF(n_splits=4, shuffle=True, random_state=3).split(_X, _y):
+      _pred = _DT(max_depth=2, random_state=0).fit(_X.iloc[_a], _y.iloc[_a]).predict(_X.iloc[_b])
+      _p.append(_ps(_y.iloc[_b], _pred, average="macro", zero_division=0))
+      _r.append(_rs(_y.iloc[_b], _pred, average="macro", zero_division=0))
+  assert isinstance(result, dict) and set(result) == {"precision", "recall"}
+  assert abs(float(result["precision"]) - _np.mean(_p)) < 1e-9, (result, _np.mean(_p))
+  assert abs(float(result["recall"]) - _np.mean(_r)) < 1e-9, (result, _np.mean(_r))
+reference: |
+  import pandas as pd
+  from sklearn.model_selection import StratifiedKFold, cross_validate
+  from sklearn.tree import DecisionTreeClassifier
+  df = pd.read_csv("wine.csv")
+  X, y = df[["acidity", "sugar"]], df["quality"]
+  cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=3)
+  scores = cross_validate(DecisionTreeClassifier(max_depth=2, random_state=0), X, y, cv=cv,
+                          scoring=["precision_macro", "recall_macro"])
+  result = {"precision": float(scores["test_precision_macro"].mean()),
+            "recall": float(scores["test_recall_macro"].mean())}
+broken: |
+  import pandas as pd
+  from sklearn.model_selection import cross_validate
+  from sklearn.tree import DecisionTreeClassifier
+  df = pd.read_csv("wine.csv")
+  X, y = df[["acidity", "sugar"]], df["quality"]
+  scores = cross_validate(DecisionTreeClassifier(max_depth=2, random_state=0), X, y, cv=4,
+                          scoring=["precision_macro", "recall_macro"])
+  result = {"precision": float(scores["test_precision_macro"].mean()),
+            "recall": float(scores["test_recall_macro"].mean())}

@@ -1,0 +1,36 @@
+id: sql-015
+domain: sql
+split: dev
+persona: senior-engineer
+difficulty: medium
+subtopic: 'DML: insert / update / delete, checked by table state afterwards'
+prompt: 'products(id, name, stock), order_lines(id, product_id, qty, status). Reserve stock in place with an UPDATE:
+  subtract from each product''s stock the total qty of its order_lines with status = ''pending''. Products with
+  no pending lines must keep their current stock unchanged. Lines with other statuses are ignored. No SELECT output
+  needed.'
+db_setup: |
+  CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, stock INTEGER);
+  CREATE TABLE order_lines (id INTEGER PRIMARY KEY, product_id INTEGER, qty INTEGER, status TEXT);
+  INSERT INTO products VALUES (1,'Widget',50),(2,'Gadget',20),(3,'Doohickey',0),(4,'Gizmo',15),(5,'Sprocket',100),
+   (6,'Flange',7);
+  INSERT INTO order_lines VALUES
+   (1,1,5,'pending'),(2,1,3,'shipped'),(3,1,2,'pending'),(4,2,20,'shipped'),(5,4,4,'pending'),
+   (6,5,10,'cancelled'),(7,4,1,'pending'),(8,3,2,'shipped'),(9,6,7,'pending');
+expect:
+  ordered: true
+  post_query: SELECT id, stock FROM products ORDER BY id
+  rows:
+  - [1, 43]
+  - [2, 20]
+  - [3, 0]
+  - [4, 10]
+  - [5, 100]
+  - [6, 0]
+reference: |
+  UPDATE products
+  SET stock = stock - COALESCE((SELECT SUM(qty) FROM order_lines ol
+                                WHERE ol.product_id = products.id AND ol.status = 'pending'), 0);
+broken: |
+  UPDATE products
+  SET stock = stock - (SELECT SUM(qty) FROM order_lines ol
+                       WHERE ol.product_id = products.id AND ol.status = 'pending');

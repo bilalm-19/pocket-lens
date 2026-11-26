@@ -1,0 +1,31 @@
+id: sql-016
+domain: sql
+split: test
+persona: terse-dev
+difficulty: easy
+subtopic: select, filter, order, limit
+prompt: employees(id, name, dept, hire_date, salary). top 5 salaries in dept 'eng'. cols name, salary, hire_date.
+  salary desc, ties -> earlier hire_date first
+db_setup: |
+  CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, hire_date TEXT, salary INTEGER);
+  INSERT INTO employees VALUES
+   (1,'Asha','eng','2019-03-01',145000),(2,'Bruno','eng','2021-06-15',132000),(3,'Chen','eng','2018-11-20',132000),
+   (4,'Dina','eng','2022-01-10',120000),(5,'Ezra','eng','2020-08-01',118000),(6,'Fern','eng','2017-05-05',118000),
+   (7,'Gil','eng','2023-02-01',99000),(8,'Hiro','sales','2016-01-01',150000),(9,'Ivy','eng','2024-04-01',NULL),
+   (10,'Jon','ops','2020-01-01',125000),(11,'Kai','eng','2019-09-09',105000);
+expect:
+  ordered: true
+  rows:
+  - [Asha, 145000, '2019-03-01']
+  - [Chen, 132000, '2018-11-20']
+  - [Bruno, 132000, '2021-06-15']
+  - [Dina, 120000, '2022-01-10']
+  - [Fern, 118000, '2017-05-05']
+reference: |
+  SELECT name, salary, hire_date FROM employees
+  WHERE dept = 'eng' AND salary IS NOT NULL
+  ORDER BY salary DESC, hire_date ASC LIMIT 5;
+broken: |
+  SELECT name, salary, hire_date FROM employees
+  WHERE dept = 'eng'
+  ORDER BY salary DESC, hire_date DESC LIMIT 5;

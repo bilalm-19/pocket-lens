@@ -1,0 +1,41 @@
+id: ds-013
+domain: data-science
+split: dev
+persona: messy-typist
+difficulty: hard
+subtopic: "pandas: datetime parsing and resampling"
+prompt: |
+  hey so orders.csv has a ts column thats in UTC (looks like 2024-05-01T02:15:00Z) plus order_id. my boss wants
+  orders per day but in NEW YORK local time (America/New_York) not utc, so convert first then count per local
+  calendar day. also days in the middle with zero orders have to show up as 0, from the first local day to the
+  last local day. give me a pandas Series called result, index = the local dates as strings like "2024-05-01"
+  sorted oldest first, values = int counts. thx!!
+files:
+  orders.csv: |
+    order_id,ts
+    1,2024-05-01T02:15:00Z
+    2,2024-05-01T13:00:00Z
+    3,2024-05-01T23:59:00Z
+    4,2024-05-02T03:30:00Z
+    5,2024-05-02T04:00:00Z
+    6,2024-05-04T12:00:00Z
+    7,2024-05-05T03:59:00Z
+    8,2024-05-05T16:20:00Z
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.Series)
+  assert [str(i) for i in result.index] == ["2024-04-30", "2024-05-01", "2024-05-02", "2024-05-03", "2024-05-04", "2024-05-05"]
+  assert [int(v) for v in result.tolist()] == [1, 3, 1, 0, 2, 1]
+  assert all(float(v).is_integer() for v in result.tolist())
+reference: |
+  import pandas as pd
+  df = pd.read_csv("orders.csv")
+  ts = pd.to_datetime(df["ts"], utc=True).dt.tz_convert("America/New_York")
+  counts = pd.Series(1, index=ts).resample("D").sum()
+  result = pd.Series(counts.to_numpy().astype(int), index=counts.index.strftime("%Y-%m-%d"))
+broken: |
+  import pandas as pd
+  df = pd.read_csv("orders.csv")
+  ts = pd.to_datetime(df["ts"], utc=True)
+  counts = pd.Series(1, index=ts).resample("D").sum()
+  result = pd.Series(counts.to_numpy().astype(int), index=counts.index.strftime("%Y-%m-%d"))

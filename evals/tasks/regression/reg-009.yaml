@@ -1,0 +1,38 @@
+id: reg-009
+domain: regression
+split: test
+persona: detailed-analyst
+difficulty: easy
+subtopic: "json and file io on provided fixture files"
+prompt: |
+  I'm cleaning up our mailing list. The file users.json contains a JSON object with a key "users" holding a list of
+  user records; each record has "name" and "email" and usually an "active" flag (true/false). A record without an
+  "active" key counts as inactive. Please read the file and put the email addresses of the active users into a
+  variable named result, as a Python list of strings: lowercase every email first, then sort the lowercased emails
+  alphabetically.
+files:
+  users.json: |
+    {
+      "users": [
+        {"name": "Ola", "email": "ola@site.org", "active": true},
+        {"name": "Ben", "email": "Ben@Site.org", "active": false},
+        {"name": "Cy", "email": "cy@mail.com"},
+        {"name": "Dee", "email": "DEE@mail.com", "active": true},
+        {"name": "Al", "email": "al@x.io", "active": true},
+        {"name": "Eve", "email": "eve@x.io", "active": false},
+        {"name": "Mo", "email": "Mo@Site.org", "active": true}
+      ]
+    }
+test: |
+  assert isinstance(result, list)
+  assert result == ["al@x.io", "dee@mail.com", "mo@site.org", "ola@site.org"]
+reference: |
+  import json
+  with open("users.json") as f:
+      data = json.load(f)
+  result = sorted(u["email"].lower() for u in data["users"] if u.get("active", False))
+broken: |
+  import json
+  with open("users.json") as f:
+      data = json.load(f)
+  result = sorted(u["email"].lower() for u in data["users"] if u.get("active", True))

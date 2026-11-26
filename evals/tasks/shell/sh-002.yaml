@@ -1,0 +1,41 @@
+id: sh-002
+domain: shell
+split: dev
+persona: beginner
+difficulty: medium
+subtopic: "find and globbing"
+prompt: |
+  Hi, I'm new to the terminal. I have a folder called photos/ with lots of subfolders, and I want to know how many
+  JPEG pictures are in each folder. A JPEG picture is any file whose name ends in .jpg or .jpeg, and the camera
+  sometimes writes the ending in capitals (like .JPG or .Jpeg), so those count too. Please look through photos/ and all
+  of its subfolders, and for every folder that directly contains at least one JPEG, print a line with the folder path
+  (written like photos/2024/raw, no trailing slash), a space, and the number of JPEGs directly inside that folder (not
+  counting its subfolders). Sort the lines by folder path. Folders without JPEGs should not be printed.
+files:
+  photos/cover.jpg: "img\n"
+  photos/notes.txt: "list of trips\n"
+  photos/2023/IMG_0001.JPG: "img\n"
+  photos/2023/IMG_0002.jpg: "img\n"
+  photos/2023/IMG_0003.jpeg: "img\n"
+  photos/2023/IMG_0003.xmp: "sidecar\n"
+  photos/2023/thumbs.db: "junk\n"
+  photos/2024/beach.Jpeg: "img\n"
+  photos/2024/beach.png: "img\n"
+  photos/2024/raw/DSC001.JPEG: "img\n"
+  photos/2024/raw/DSC001.NEF: "raw\n"
+  photos/2024/raw/DSC002.jpg: "img\n"
+  photos/2024/raw/DSC003.jpg: "img\n"
+  photos/2024/raw/DSC004.JPG: "img\n"
+  photos/2024/raw/jpg-export-notes.txt: "notes\n"
+  photos/scans/page1.tiff: "img\n"
+  photos/scans/page2.tiff: "img\n"
+expect:
+  stdout: |
+    photos 1
+    photos/2023 3
+    photos/2024 1
+    photos/2024/raw 4
+reference: |
+  find photos -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -printf '%h\n' | sort | uniq -c | awk '{print $2, $1}'
+broken: |
+  find photos -type f \( -name '*.jpg' -o -name '*.jpeg' \) -printf '%h\n' | sort | uniq -c | awk '{print $2, $1}'

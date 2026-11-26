@@ -1,0 +1,32 @@
+id: sql-014
+domain: sql
+split: dev
+persona: terse-dev
+difficulty: medium
+subtopic: set operations (union, except, intersect)
+prompt: 'customers(id, email), newsletter(email). emails in customers but not in newsletter, compare case-insensitive.
+  one col: email lowercased, no dupes, sorted asc'
+db_setup: |
+  CREATE TABLE customers (id INTEGER PRIMARY KEY, email TEXT);
+  CREATE TABLE newsletter (email TEXT);
+  INSERT INTO customers VALUES
+   (1,'ann@example.com'),(2,'Bob@Example.com'),(3,'carl@example.com'),(4,'DANA@example.com'),
+   (5,'ann@example.com'),(6,'eve@example.com'),(7,'Finn@example.com'),(8,'gia@example.com'),(9,'EVE@example.com');
+  INSERT INTO newsletter VALUES
+   ('ANN@example.com'),('bob@example.com'),('dana@example.com'),('zed@example.com'),('Gia@Example.com');
+expect:
+  ordered: true
+  rows:
+  - [carl@example.com]
+  - [eve@example.com]
+  - [finn@example.com]
+reference: |
+  SELECT lower(email) AS email FROM customers
+  EXCEPT
+  SELECT lower(email) FROM newsletter
+  ORDER BY email;
+broken: |
+  SELECT lower(email) AS email FROM customers
+  EXCEPT
+  SELECT email FROM newsletter
+  ORDER BY email;

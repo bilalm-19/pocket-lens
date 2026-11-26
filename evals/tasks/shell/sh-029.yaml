@@ -1,0 +1,55 @@
+id: sh-029
+domain: shell
+split: test
+persona: terse-dev
+difficulty: medium
+subtopic: "loops, conditionals, and variables in a short script"
+prompt: "dirs.txt = one path per line (may have spaces). for each, in order, print '<path> ok' if it's an existing directory, else '<path> missing' (regular files count as missing). last line: 'missing=N'"
+files:
+  dirs.txt: |
+    src
+    build output
+    docs
+    README.md
+    src/lib
+    tests/unit
+    my docs
+  src/main.c: "int main(void){return 0;}\n"
+  src/lib/util.c: "int u;\n"
+  build output/app.bin: "bin\n"
+  docs/index.md: "# docs\n"
+  README.md: "# readme\n"
+  tests/integration/test_api.sh: "true\n"
+  my/docs.txt: "not the dir\n"
+expect:
+  stdout: |
+    src ok
+    build output ok
+    docs ok
+    README.md missing
+    src/lib ok
+    tests/unit missing
+    my docs missing
+    missing=3
+reference: |
+  missing=0
+  while IFS= read -r d; do
+    if [[ -d "$d" ]]; then
+      echo "$d ok"
+    else
+      echo "$d missing"
+      missing=$((missing + 1))
+    fi
+  done < dirs.txt
+  echo "missing=$missing"
+broken: |
+  missing=0
+  while IFS= read -r d; do
+    if [[ -e "$d" ]]; then
+      echo "$d ok"
+    else
+      echo "$d missing"
+      missing=$((missing + 1))
+    fi
+  done < dirs.txt
+  echo "missing=$missing"

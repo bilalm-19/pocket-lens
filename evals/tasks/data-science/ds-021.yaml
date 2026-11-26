@@ -1,0 +1,30 @@
+id: ds-021
+domain: data-science
+split: test
+persona: beginner
+difficulty: medium
+subtopic: "pandas: string methods and apply/vectorization"
+prompt: |
+  Hi, I'm making login names for a club. staff.csv has one column, full_name. Some people have a middle name or a
+  hyphen in their name, and whoever typed the file left some stray spaces (extra spaces between words and at the
+  start or end of a name), so a "word" is anything between runs of whitespace. The rule we agreed on: take the first letter of the FIRST word, then the whole LAST word
+  of the name (so middle names are skipped), make everything lowercase and remove anything that is not a letter
+  a-z (apostrophes, hyphens and so on). For example "John Paul Smith" becomes "jsmith". Could you put the login
+  names in a normal Python list called result, in the same order as the file?
+files:
+  staff.csv: "full_name\nMaria Lopez\nJohn Paul Smith\nAoife O'Brien\nLi  Wei \nAnna-Maria von Trapp\n Kwame Mensah-Bonsu\n"
+test: |
+  assert isinstance(result, list)
+  assert [str(x) for x in result] == ["mlopez", "jsmith", "aobrien", "lwei", "atrapp", "kmensahbonsu"]
+reference: |
+  import pandas as pd
+  df = pd.read_csv("staff.csv")
+  parts = df["full_name"].str.split()
+  login = (parts.str[0].str[0] + parts.str[-1]).str.lower().str.replace(r"[^a-z]", "", regex=True)
+  result = login.tolist()
+broken: |
+  import pandas as pd
+  df = pd.read_csv("staff.csv")
+  parts = df["full_name"].str.split(" ")
+  login = (parts.str[0].str[0] + parts.str[1]).str.lower().str.replace(r"[^a-z]", "", regex=True)
+  result = login.tolist()

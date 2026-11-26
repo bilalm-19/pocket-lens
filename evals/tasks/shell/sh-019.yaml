@@ -1,0 +1,26 @@
+id: sh-019
+domain: shell
+split: test
+persona: terse-dev
+difficulty: easy
+subtopic: "grep, cut, sort, uniq counting pipelines"
+prompt: "users.csv (header row, comma sep): count rows where role column (3rd) is exactly admin. print the number"
+files:
+  users.csv: |
+    username,email,role,team,office
+    admin_bob,bob@corp.example,editor,web,lagos
+    alice,alice@corp.example,admin,platform,berlin
+    carol,carol@admin.corp.example,viewer,support,lagos
+    dave,dave@corp.example,admin,platform,remote
+    erin,erin@corp.example,sysadmin,infra,berlin
+    frank,frank@corp.example,admins,infra,remote
+    grace,grace@corp.example,admin,security,lagos
+    heidi,heidi@corp.example,Admin,web,berlin
+    ivan,ivan@corp.example,viewer,admin,remote
+    judy,judy@corp.example,editor,admin,lagos
+expect:
+  stdout: "3"
+reference: |
+  tail -n +2 users.csv | cut -d, -f3 | grep -cx admin
+broken: |
+  grep -c ',admin' users.csv

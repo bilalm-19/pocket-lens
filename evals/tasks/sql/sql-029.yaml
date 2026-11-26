@@ -1,0 +1,53 @@
+id: sql-029
+domain: sql
+split: test
+persona: formal-researcher
+difficulty: hard
+subtopic: window functions (rank, running total, lag/lead)
+prompt: 'Relation sales(id, store, sold_at, amount), sold_at an ISO date ''YYYY-MM-DD''. For every store and every
+  calendar month in which that store has at least one sale, report: store; month as ''YYYY-MM''; total (sum of amount
+  in that month); prev_total, the store''s total for the immediately preceding calendar month, or NULL if the store
+  had no sales in that month (note: this is the previous calendar month, not the previous month that happens to
+  have data); and pct_change = 100.0 * (total - prev_total) / prev_total rounded to 1 decimal place as a numeric
+  value (not text), NULL when prev_total is NULL. Order by store, then month, ascending.'
+db_setup: |
+  CREATE TABLE sales (id INTEGER PRIMARY KEY, store TEXT, sold_at TEXT, amount REAL);
+  INSERT INTO sales (store, sold_at, amount) VALUES
+   ('N1','2024-12-05',100),('N1','2024-12-19',50),('N1','2025-01-07',200),('N1','2025-03-03',120),
+   ('N1','2025-04-11',90),('N1','2025-04-28',90),
+   ('S2','2025-01-15',80),('S2','2025-02-01',100),('S2','2025-02-27',20),('S2','2025-05-09',60),
+   ('S2','2025-06-30',45),
+   ('W3','2025-02-14',30),('W3','2025-04-01',75),('W3','2025-05-31',25);
+expect:
+  ordered: true
+  rows:
+  - [N1, 2024-12, 150, null, null]
+  - [N1, 2025-01, 200, 150, 33.3]
+  - [N1, 2025-03, 120, null, null]
+  - [N1, 2025-04, 180, 120, 50]
+  - [S2, 2025-01, 80, null, null]
+  - [S2, 2025-02, 120, 80, 50]
+  - [S2, 2025-05, 60, null, null]
+  - [S2, 2025-06, 45, 60, -25]
+  - [W3, 2025-02, 30, null, null]
+  - [W3, 2025-04, 75, null, null]
+  - [W3, 2025-05, 25, 75, -66.7]
+reference: |
+  WITH m AS (
+    SELECT store, strftime('%Y-%m', sold_at) AS month, SUM(amount) AS total
+    FROM sales GROUP BY store, month
+  )
+  SELECT a.store, a.month, a.total, b.total AS prev_total,
+         ROUND(100.0 * (a.total - b.total) / b.total, 1) AS pct_change
+  FROM m a
+  LEFT JOIN m b ON b.store = a.store AND b.month = strftime('%Y-%m', a.month || '-01', '-1 month')
+  ORDER BY a.store, a.month;
+broken: |
+  WITH m AS (
+    SELECT store, strftime('%Y-%m', sold_at) AS month, SUM(amount) AS total
+    FROM sales GROUP BY store, month
+  ), w AS (
+    SELECT store, month, total, LAG(total) OVER (PARTITION BY store ORDER BY month) AS prev_total FROM m
+  )
+  SELECT store, month, total, prev_total, ROUND(100.0 * (total - prev_total) / prev_total, 1) AS pct_change
+  FROM w ORDER BY store, month;

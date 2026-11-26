@@ -1,0 +1,32 @@
+id: sh-007
+domain: shell
+split: dev
+persona: terse-dev
+difficulty: easy
+subtopic: "redirects, pipes, here-strings, tee"
+prompt: "uppercase all letters of tags.txt, save result to tags_upper.txt and also show it on stdout (tee is fine)"
+files:
+  tags.txt: |
+    backend
+    Front-End
+    db: postgres 16
+    ops/on-call
+    qa
+expect:
+  stdout: |
+    BACKEND
+    FRONT-END
+    DB: POSTGRES 16
+    OPS/ON-CALL
+    QA
+  files:
+    tags_upper.txt: |
+      BACKEND
+      FRONT-END
+      DB: POSTGRES 16
+      OPS/ON-CALL
+      QA
+reference: |
+  tr '[:lower:]' '[:upper:]' < tags.txt | tee tags_upper.txt
+broken: |
+  tee tags_upper.txt < tags.txt | tr '[:lower:]' '[:upper:]'

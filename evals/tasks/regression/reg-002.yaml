@@ -1,0 +1,50 @@
+id: reg-002
+domain: regression
+split: test
+persona: beginner
+difficulty: medium
+subtopic: "string manipulation"
+prompt: |
+  Hi, I'm learning Python and want to make a function wrap_words(text, width) that breaks a sentence into lines
+  for a small screen. It should return a list of strings (the lines). Words are separated by any whitespace and
+  must never be cut in half. Put as many words on a line as fit, with single spaces between them; a line may be
+  exactly width characters long but never longer. If a single word is longer than width, it goes on its own line
+  anyway (unchanged). An empty or all-whitespace text gives an empty list.
+  Example: wrap_words("the quick brown fox", 10) -> ["the quick", "brown fox"].
+test: |
+  assert wrap_words("the quick brown fox", 10) == ["the quick", "brown fox"]
+  assert wrap_words("aaa bbb ccc", 7) == ["aaa bbb", "ccc"]
+  assert wrap_words("aaa bbb ccc", 6) == ["aaa", "bbb", "ccc"]
+  assert wrap_words("  one   two\tthree\nfour ", 9) == ["one two", "three", "four"]
+  assert wrap_words("hi supercalifragilistic yo", 5) == ["hi", "supercalifragilistic", "yo"]
+  assert wrap_words("", 4) == []
+  assert wrap_words("   ", 4) == []
+  assert wrap_words("a b c d e", 3) == ["a b", "c d", "e"]
+reference: |
+  def wrap_words(text, width):
+      lines, cur = [], ""
+      for w in text.split():
+          if not cur:
+              cur = w
+          elif len(cur) + 1 + len(w) <= width:
+              cur += " " + w
+          else:
+              lines.append(cur)
+              cur = w
+      if cur:
+          lines.append(cur)
+      return lines
+broken: |
+  def wrap_words(text, width):
+      lines, cur = [], ""
+      for w in text.split():
+          if not cur:
+              cur = w
+          elif len(cur) + 1 + len(w) < width:
+              cur += " " + w
+          else:
+              lines.append(cur)
+              cur = w
+      if cur:
+          lines.append(cur)
+      return lines

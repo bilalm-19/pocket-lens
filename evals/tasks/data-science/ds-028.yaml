@@ -1,0 +1,90 @@
+id: ds-028
+domain: data-science
+split: test
+persona: formal-researcher
+difficulty: hard
+subtopic: "numpy: linear algebra and statistics (seeded random only)"
+timeout: 20
+prompt: |
+  groups.csv has columns group ("A" or "B") and value (float). Perform a two-sided permutation test for the
+  difference in means, following this procedure exactly so that the result is reproducible:
+  1. a = the A values and b = the B values, each in the order they appear in the file; obs_diff = mean(a) - mean(b).
+  2. pooled = numpy concatenation of a followed by b; rng = np.random.default_rng(2).
+  3. Repeat 5000 times: perm = rng.permutation(pooled) (one call per iteration, always permuting the original
+     pooled array); the first len(a) elements form the permuted A group and the rest the permuted B group; record
+     d = mean(permuted A) - mean(permuted B).
+  4. p_value = (k + 1) / (5000 + 1), where k is the number of permutations with |d| >= |obs_diff|.
+  Store obs_diff and p_value as Python floats in variables of those names.
+files:
+  groups.csv: |
+    group,value
+    A,11.979
+    B,13.194
+    A,14.006
+    A,14.693
+    B,13.625
+    B,14.992
+    A,14.362
+    B,11.566
+    A,12.254
+    B,12.357
+    B,14.405
+    A,15.099
+    A,14.582
+    B,10.694
+    B,12.691
+    A,14.587
+test: |
+  import numpy as _np
+  _a = _np.array([11.979, 14.006, 14.693, 14.362, 12.254, 15.099, 14.582, 14.587])
+  _b = _np.array([13.194, 13.625, 14.992, 11.566, 12.357, 14.405, 10.694, 12.691])
+  _obs = _a.mean() - _b.mean()
+  _pool = _np.concatenate([_a, _b])
+  _rng = _np.random.default_rng(2)
+  _k = 0
+  _gap = _np.inf
+  for _ in range(5000):
+      _p = _rng.permutation(_pool)
+      _d = abs(_p[:8].mean() - _p[8:].mean())
+      _k += _d >= abs(_obs)
+      _gap = min(_gap, abs(_d - abs(_obs)))
+  # the fixture was chosen so that no permutation ties |obs_diff| (no rounding ambiguity) and k is exact
+  assert _gap > 1e-6 and _k == 712, (_gap, _k)
+  assert isinstance(obs_diff, float), type(obs_diff)
+  assert isinstance(p_value, float), type(p_value)
+  assert abs(obs_diff - 1.00475) < 1e-9, obs_diff
+  assert abs(p_value - 713 / 5001) < 1e-12, (p_value, 713 / 5001)
+reference: |
+  import numpy as np
+  import pandas as pd
+  df = pd.read_csv("groups.csv")
+  a = df.loc[df["group"] == "A", "value"].to_numpy()
+  b = df.loc[df["group"] == "B", "value"].to_numpy()
+  obs_diff = float(a.mean() - b.mean())
+  pooled = np.concatenate([a, b])
+  rng = np.random.default_rng(2)
+  n_perm = 5000
+  k = 0
+  for _ in range(n_perm):
+      perm = rng.permutation(pooled)
+      d = perm[: len(a)].mean() - perm[len(a):].mean()
+      if abs(d) >= abs(obs_diff):
+          k += 1
+  p_value = float((k + 1) / (n_perm + 1))
+broken: |
+  import numpy as np
+  import pandas as pd
+  df = pd.read_csv("groups.csv")
+  a = df.loc[df["group"] == "A", "value"].to_numpy()
+  b = df.loc[df["group"] == "B", "value"].to_numpy()
+  obs_diff = float(a.mean() - b.mean())
+  pooled = np.concatenate([a, b])
+  rng = np.random.default_rng(2)
+  n_perm = 5000
+  k = 0
+  for _ in range(n_perm):
+      perm = rng.permutation(pooled)
+      d = perm[: len(a)].mean() - perm[len(a):].mean()
+      if d >= obs_diff:
+          k += 1
+  p_value = float((k + 1) / (n_perm + 1))

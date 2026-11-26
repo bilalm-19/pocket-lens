@@ -1,0 +1,47 @@
+id: sh-027
+domain: shell
+split: test
+persona: formal-researcher
+difficulty: medium
+subtopic: "redirects, pipes, here-strings, tee"
+prompt: |
+  Given two text files, current.txt and approved.txt, print every line of current.txt that does not occur as a
+  complete line anywhere in approved.txt. Comparison is exact: whole-line, case-sensitive, and literal (characters
+  such as `.` or `*` have no special meaning; a line that is merely a prefix or substring of an approved line is not
+  approved). Preserve the original order of current.txt and keep repeated lines as many times as they occur. Write the
+  result to unapproved.txt and also print the number of lines written to stdout.
+files:
+  current.txt: |
+    lib-http 2.4.1
+    lib-json 1.0.0
+    lib-yaml 6.0
+    lib-http 2.4.1
+    zlib 1x3
+    lib-crypto 3.0.13
+    lib-json 1.0
+    attrs 23.1.0
+    lib-yaml 6.0
+    Attrs 23.1.0
+    lib-crypto 3.*
+  approved.txt: |
+    lib-json 1.0.0
+    lib-yaml 6.0
+    lib-crypto 3.*
+    attrs 23.1.0
+    zlib 1.3
+expect:
+  stdout: "6"
+  files:
+    unapproved.txt: |
+      lib-http 2.4.1
+      lib-http 2.4.1
+      zlib 1x3
+      lib-crypto 3.0.13
+      lib-json 1.0
+      Attrs 23.1.0
+reference: |
+  grep -vxFf approved.txt current.txt > unapproved.txt
+  wc -l < unapproved.txt
+broken: |
+  comm -23 <(sort current.txt) <(sort approved.txt) > unapproved.txt
+  wc -l < unapproved.txt

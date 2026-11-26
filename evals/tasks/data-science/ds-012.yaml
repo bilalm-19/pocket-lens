@@ -1,0 +1,52 @@
+id: ds-012
+domain: data-science
+split: test
+persona: formal-researcher
+difficulty: medium
+subtopic: "pandas: pivot, melt, reshaping"
+prompt: |
+  The file people.csv is in wide format: a column id followed by measurement columns named <variable>_<year>
+  (height_2022, height_2023, weight_2022, weight_2023). Reshape it to long format with one row per (id, year) and
+  exactly the columns id, year, height, weight, in that order. The year column must hold integers (e.g. 2022, not
+  the string "2022"). Missing measurements must remain NaN; do not drop any (id, year) row. Sort by id ascending
+  and then year ascending, and use a default RangeIndex. Store the DataFrame in a variable named result.
+files:
+  people.csv: |
+    id,height_2022,height_2023,weight_2022,weight_2023
+    p2,158,,50.0,51.0
+    p1,170,171,65.0,66.5
+    p3,182,183,90.5,
+test: |
+  import math as _m
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["id", "year", "height", "weight"]
+  assert list(result.index) == list(range(6))
+  assert [str(i) for i in result["id"]] == ["p1", "p1", "p2", "p2", "p3", "p3"]
+  assert result["year"].tolist() == [2022, 2023, 2022, 2023, 2022, 2023]
+  assert all(isinstance(y, int) for y in result["year"].tolist())
+  _h = [170, 171, 158, None, 182, 183]
+  _w = [65.0, 66.5, 50.0, 51.0, 90.5, None]
+  for _col, _exp in (("height", _h), ("weight", _w)):
+      for _got, _e in zip(result[_col].tolist(), _exp):
+          if _e is None:
+              assert _m.isnan(float(_got))
+          else:
+              assert abs(float(_got) - _e) < 1e-9
+reference: |
+  import pandas as pd
+  df = pd.read_csv("people.csv")
+  long = df.melt(id_vars="id", var_name="var_year", value_name="value")
+  long[["var", "year"]] = long["var_year"].str.split("_", expand=True)
+  long["year"] = long["year"].astype(int)
+  result = long.pivot(index=["id", "year"], columns="var", values="value").reset_index()
+  result.columns.name = None
+  result = result.sort_values(["id", "year"]).reset_index(drop=True)[["id", "year", "height", "weight"]]
+broken: |
+  import pandas as pd
+  df = pd.read_csv("people.csv")
+  long = df.melt(id_vars="id", var_name="var_year", value_name="value")
+  long[["var", "year"]] = long["var_year"].str.split("_", expand=True)
+  result = long.pivot(index=["id", "year"], columns="var", values="value").reset_index()
+  result.columns.name = None
+  result = result.sort_values(["id", "year"]).reset_index(drop=True)[["id", "year", "height", "weight"]]

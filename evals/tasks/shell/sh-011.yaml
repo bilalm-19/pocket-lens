@@ -1,0 +1,56 @@
+id: sh-011
+domain: shell
+split: dev
+persona: senior-engineer
+difficulty: medium
+subtopic: "functions and positional parameters"
+prompt: |
+  Write a bash function `count_matches PATTERN FILE...`: PATTERN is a fixed string (not a regex), case-sensitive. For
+  each FILE, in argument order, print `FILE:N` where N is the number of lines containing PATTERN; after all files print
+  `total:T`. Must handle file names with spaces. Then call it exactly once as:
+  `count_matches 'WARN[' api.log 'worker 2.log' cron.log`
+files:
+  api.log: |
+    INFO started
+    WARN[db] slow query 1200ms
+    WARN disk 81%
+    ERROR WARN[db] escalated
+    INFO request /warn[db]
+  worker 2.log: |
+    WARN[queue] backlog 300
+    WARN[queue] backlog 450
+    INFO drained
+    WARN[mem] rss 1.9G
+  cron.log: |
+    INFO nightly ok
+    WARNING[db] deprecated config
+expect:
+  stdout: |
+    api.log:2
+    worker 2.log:3
+    cron.log:0
+    total:5
+reference: |
+  count_matches() {
+    local pattern=$1 total=0 n f
+    shift
+    for f in "$@"; do
+      n=$(grep -cF -- "$pattern" "$f")
+      echo "$f:$n"
+      total=$((total + n))
+    done
+    echo "total:$total"
+  }
+  count_matches 'WARN[' api.log 'worker 2.log' cron.log
+broken: |
+  count_matches() {
+    local pattern=$1 total=0 n f
+    shift
+    for f in $@; do
+      n=$(grep -cF -- "$pattern" "$f")
+      echo "$f:$n"
+      total=$((total + n))
+    done
+    echo "total:$total"
+  }
+  count_matches 'WARN[' api.log 'worker 2.log' cron.log

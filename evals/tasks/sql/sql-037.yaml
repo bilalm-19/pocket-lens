@@ -1,0 +1,33 @@
+id: sql-037
+domain: sql
+split: test
+persona: beginner
+difficulty: easy
+subtopic: set operations (union, except, intersect)
+prompt: We have a catalog(sku, name) table listing everything we sell and an inventory(sku, qty) table for what's
+  physically in the warehouse. I want to find the SKUs that are in the catalog but have no row at all in inventory.
+  I heard there's a way to 'subtract' one list from another in SQL? One column, sku, sorted A to Z.
+db_setup: |
+  CREATE TABLE catalog (sku TEXT PRIMARY KEY, name TEXT);
+  CREATE TABLE inventory (sku TEXT, qty INTEGER);
+  INSERT INTO catalog VALUES ('A100','bolt'),('A101','nut'),('A102','washer'),('A103','screw'),('A104','rivet'),
+   ('A105','pin'),('A106','clip'),('A107','hinge'),('A108','latch');
+  INSERT INTO inventory VALUES ('A100',40),('A102',0),('A103',12),('A105',7),('A107',3),('B200',9),('B201',1),
+   ('A103',5);
+expect:
+  ordered: true
+  rows:
+  - [A101]
+  - [A104]
+  - [A106]
+  - [A108]
+reference: |
+  SELECT sku FROM catalog
+  EXCEPT
+  SELECT sku FROM inventory
+  ORDER BY sku;
+broken: |
+  SELECT sku FROM inventory
+  EXCEPT
+  SELECT sku FROM catalog
+  ORDER BY sku;

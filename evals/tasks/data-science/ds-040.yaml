@@ -1,0 +1,67 @@
+id: ds-040
+domain: data-science
+split: test
+persona: senior-engineer
+difficulty: medium
+subtopic: "matplotlib: build a figure whose properties are checkable (title, labels, line/bar data, number of axes)"
+prompt: |
+  study.csv: student, group, hours, score. One figure `fig` (don't close it), two axes side by side (1 row, 2 columns).
+  Left axes: scatter of hours (x) vs score (y), one point per row in file order, title "Hours vs score". Right
+  axes: bar chart of MEAN score per group, groups in alphabetical order, title "Mean score by group". Figure
+  suptitle "Study report". No other artists (no extra lines/bars).
+files:
+  study.csv: |
+    student,group,hours,score
+    s01,beta,2.0,55
+    s02,alpha,5.5,78
+    s03,gamma,1.0,40
+    s04,beta,4.0,70
+    s05,alpha,6.0,85
+    s06,gamma,3.5,62
+    s07,beta,3.0,66
+    s08,alpha,7.5,91
+    s09,gamma,2.5,47
+    s10,beta,5.0,74
+test: |
+  import matplotlib.figure as _mf
+  assert isinstance(fig, _mf.Figure)
+  assert len(fig.axes) == 2
+  _l, _r = sorted(fig.axes, key=lambda a: a.get_position().x0)
+  assert _l.get_position().x1 <= _r.get_position().x0 + 1e-9
+  assert abs(_l.get_position().y0 - _r.get_position().y0) < 1e-6
+  assert fig.get_suptitle() == "Study report"
+  assert _l.get_title() == "Hours vs score" and _r.get_title() == "Mean score by group"
+  assert len(_l.collections) == 1
+  _off = [tuple(map(float, p)) for p in _l.collections[0].get_offsets()]
+  assert _off == [(2.0, 55.0), (5.5, 78.0), (1.0, 40.0), (4.0, 70.0), (6.0, 85.0), (3.5, 62.0), (3.0, 66.0), (7.5, 91.0), (2.5, 47.0), (5.0, 74.0)]
+  fig.canvas.draw()
+  _h = [p.get_height() for p in _r.patches]
+  assert len(_h) == 3
+  assert all(abs(a - b) < 1e-9 for a, b in zip(_h, [254 / 3, 265 / 4, 149 / 3])), _h
+  assert [t.get_text() for t in _r.get_xticklabels()] == ["alpha", "beta", "gamma"]
+reference: |
+  import matplotlib
+  matplotlib.use("Agg")
+  import matplotlib.pyplot as plt
+  import pandas as pd
+  df = pd.read_csv("study.csv")
+  means = df.groupby("group")["score"].mean().sort_index()
+  fig, (left, right) = plt.subplots(1, 2)
+  left.scatter(df["hours"], df["score"])
+  left.set_title("Hours vs score")
+  right.bar(means.index.tolist(), means.tolist())
+  right.set_title("Mean score by group")
+  fig.suptitle("Study report")
+broken: |
+  import matplotlib
+  matplotlib.use("Agg")
+  import matplotlib.pyplot as plt
+  import pandas as pd
+  df = pd.read_csv("study.csv")
+  sums = df.groupby("group")["score"].sum().sort_index()
+  fig, (left, right) = plt.subplots(1, 2)
+  left.scatter(df["hours"], df["score"])
+  left.set_title("Hours vs score")
+  right.bar(sums.index.tolist(), sums.tolist())
+  right.set_title("Mean score by group")
+  fig.suptitle("Study report")

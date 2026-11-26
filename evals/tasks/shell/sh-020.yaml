@@ -1,0 +1,54 @@
+id: sh-020
+domain: shell
+split: test
+persona: detailed-analyst
+difficulty: medium
+subtopic: "grep, cut, sort, uniq counting pipelines"
+prompt: |
+  We collected free-text customer feedback in feedback.txt and want a quick sense of the recurring themes before the
+  product review. Treat a word as a maximal run of ASCII letters (a-z, A-Z); everything else (digits, punctuation,
+  apostrophes, spaces) separates words, so "don't" is the two words "don" and "t". Words are compared
+  case-insensitively and reported in lowercase. Ignore every word listed in stopwords.txt (one lowercase word per
+  line). Print the 5 most frequent remaining words as `word count`, one per line, highest count first; when counts tie,
+  order those words alphabetically.
+files:
+  feedback.txt: |
+    The app is SLOW. Login is slow, checkout is slow!
+    Love the new dashboard, but the dashboard export is broken.
+    Export to CSV broke again; please fix export.
+    Checkout crashed twice. Checkout needs a retry button.
+    Support was great, support answered in 5 minutes.
+    Dark mode please! The dashboard is too bright.
+    Slow sync on Android 14, slow on iOS too.
+    I don't like the new login; login takes 3 steps.
+    The app's onboarding was fine.
+    Crashes when the app's cache fills up.
+    I wish the app's icon were nicer.
+  stopwords.txt: |
+    the
+    is
+    a
+    to
+    on
+    in
+    but
+    was
+    too
+    i
+    t
+    s
+    don
+    new
+expect:
+  stdout: |
+    slow 5
+    app 4
+    checkout 3
+    dashboard 3
+    export 3
+reference: |
+  tr -cs 'A-Za-z' '\n' < feedback.txt | tr 'A-Z' 'a-z' | grep -v '^$' | grep -vxFf stopwords.txt \
+    | sort | uniq -c | sort -k1,1nr -k2,2 | head -n 5 | awk '{print $2, $1}'
+broken: |
+  tr -cs 'A-Za-z' '\n' < feedback.txt | grep -v '^$' | grep -vxFf stopwords.txt \
+    | sort | uniq -c | sort -k1,1nr -k2,2 | head -n 5 | awk '{print $2, $1}'

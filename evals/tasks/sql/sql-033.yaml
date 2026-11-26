@@ -1,0 +1,31 @@
+id: sql-033
+domain: sql
+split: test
+persona: terse-dev
+difficulty: medium
+subtopic: CASE expressions and NULL handling
+prompt: 'orders(id, status). status is dirty: mixed case, extra spaces, NULL, empty or whitespace-only. normalize
+  = lower + trim; NULL/empty/whitespace-only -> ''unknown''. count per normalized status. cols status, n. any order'
+db_setup: |
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, status TEXT);
+  INSERT INTO orders (status) VALUES
+   ('shipped'),('Shipped '),('SHIPPED'),(' pending'),('pending'),(''),(NULL),('   '),('cancelled'),('Cancelled'),
+   (NULL),('delivered'),('  Delivered  '),('shipped');
+expect:
+  ordered: false
+  rows:
+  - [cancelled, 2]
+  - [delivered, 2]
+  - [pending, 2]
+  - [shipped, 4]
+  - [unknown, 4]
+reference: |
+  SELECT CASE WHEN status IS NULL OR trim(status) = '' THEN 'unknown'
+              ELSE lower(trim(status)) END AS st,
+         COUNT(*) AS n
+  FROM orders GROUP BY st;
+broken: |
+  SELECT CASE WHEN status IS NULL THEN 'unknown'
+              ELSE lower(trim(status)) END AS st,
+         COUNT(*) AS n
+  FROM orders GROUP BY st;

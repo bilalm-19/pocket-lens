@@ -1,0 +1,38 @@
+id: ds-027
+domain: data-science
+split: dev
+persona: terse-dev
+difficulty: medium
+subtopic: "numpy: linear algebra and statistics (seeded random only)"
+prompt: |
+  data.csv (x1,x2,y, header). least squares fit y = a*x1 + b*x2 + c with numpy (include the intercept c). `coef` = 1-D numpy array [a, b, c]
+files:
+  data.csv: |
+    x1,x2,y
+    1,2,9.1
+    2,1,8.9
+    3,4,17.2
+    4,3,16.8
+    5,5,23.1
+    6,2,18.0
+    7,7,32.2
+    8,1,21.9
+test: |
+  import numpy as _np
+  _d = _np.array([[1, 2, 9.1], [2, 1, 8.9], [3, 4, 17.2], [4, 3, 16.8], [5, 5, 23.1], [6, 2, 18.0], [7, 7, 32.2], [8, 1, 21.9]])
+  _X = _np.column_stack([_d[:, 0], _d[:, 1], _np.ones(8)])
+  _exp = _np.linalg.solve(_X.T @ _X, _X.T @ _d[:, 2])
+  _c = _np.asarray(coef, dtype=float).ravel()
+  assert _c.shape == (3,)
+  assert _np.allclose(_c, _exp, atol=1e-6), (_c, _exp)
+reference: |
+  import numpy as np
+  d = np.loadtxt("data.csv", delimiter=",", skiprows=1)
+  X = np.column_stack([d[:, 0], d[:, 1], np.ones(len(d))])
+  coef, *_ = np.linalg.lstsq(X, d[:, 2], rcond=None)
+broken: |
+  import numpy as np
+  d = np.loadtxt("data.csv", delimiter=",", skiprows=1)
+  X = d[:, :2]
+  ab, *_ = np.linalg.lstsq(X, d[:, 2], rcond=None)
+  coef = np.append(ab, d[:, 2].mean() - X.mean(axis=0) @ ab)

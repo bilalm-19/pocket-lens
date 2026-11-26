@@ -1,0 +1,54 @@
+id: sh-005
+domain: shell
+split: dev
+persona: messy-typist
+difficulty: easy
+subtopic: "sed and awk transformations"
+prompt: |
+  ok so we moved the db off this box, in config.ini i need every localhost changed to db.internal but ONLY on the lines
+  that start with host= (theres other lines mentioning localhost like comments and the cache url and those must stay
+  exactly as they are!!) . dont touch config.ini itself, write the result to config.new.ini, all the other lines
+  copied unchanged
+files:
+  config.ini: |
+    # primary db used to live on localhost
+    [database]
+    host=localhost
+    port=5432
+    backup_host=localhost
+    [replica]
+    host=localhost,localhost-2
+    [cache]
+    url=redis://localhost:6379
+     host=localhost
+    # end
+expect:
+  files:
+    config.new.ini: |
+      # primary db used to live on localhost
+      [database]
+      host=db.internal
+      port=5432
+      backup_host=localhost
+      [replica]
+      host=db.internal,db.internal-2
+      [cache]
+      url=redis://localhost:6379
+       host=localhost
+      # end
+    config.ini: |
+      # primary db used to live on localhost
+      [database]
+      host=localhost
+      port=5432
+      backup_host=localhost
+      [replica]
+      host=localhost,localhost-2
+      [cache]
+      url=redis://localhost:6379
+       host=localhost
+      # end
+reference: |
+  sed '/^host=/s/localhost/db.internal/g' config.ini > config.new.ini
+broken: |
+  sed '/host=/s/localhost/db.internal/g' config.ini > config.new.ini

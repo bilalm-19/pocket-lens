@@ -57,6 +57,22 @@ def test_summarize_counts_failures():
     assert s["latency"]["total_s"]["median"] == 1.5
 
 
+def test_scoreboard_update_preserves_notes(tmp_path):
+    import json
+
+    from pocket_lens import scoreboard
+
+    recs = [{"domain": "sql", "passed": True, "tag": None, "total_s": 1.0, "ttft_s": 0.1, "router_ms": None, "gen_tok_s": 50}]
+    run = tmp_path / "runs" / "r1"
+    run.mkdir(parents=True)
+    meta = {"run_id": "r1", "name": "n", "system": "base", "split": "test", "dataset_hash": "abc", "n_tasks": 1}
+    (run / "summary.json").write_text(json.dumps({"meta": meta, "summary": summarize(recs)}))
+    sb = tmp_path / "SCOREBOARD.md"
+    sb.write_text("# S\n\n<!-- BEGIN GENERATED -->\nold\n<!-- END GENERATED -->\n\nMY NOTES\n")
+    text = scoreboard.update(sb, tmp_path / "runs", "test")
+    assert "r1" in text and "100%" in text and "MY NOTES" in text and "old" not in text
+
+
 # ---- python grading
 def test_python_pass_and_logic_fail():
     assert graders.grade(py_task(), fenced("x = 1")).passed
@@ -114,6 +130,16 @@ def test_shell_stdout_and_files():
     ok = fenced("sort in.txt > out.txt\nsort in.txt", "bash")
     assert graders.grade(t, ok).passed
     assert not graders.grade(t, fenced("cat in.txt", "bash")).passed
+
+
+def test_shell_absent_and_gz():
+    t = Task(id="h", domain="shell", split="dev", prompt="p", reference="", broken="",
+             files={"a.txt": "hello\n", "b.txt": "x\n"},
+             expect={"gz_files": {"a.txt.gz": "hello"}, "absent": ["a.txt"], "stdout": ""})
+    ok = fenced("gzip a.txt", "bash")  # replaces a.txt with a.txt.gz
+    assert graders.grade(t, ok).passed
+    assert not graders.grade(t, fenced("mv a.txt a.txt.gz", "bash")).passed  # renamed, not compressed
+    assert not graders.grade(t, fenced("gzip -k a.txt", "bash")).passed  # original still present
 
 
 def test_shell_timeout():

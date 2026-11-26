@@ -1,0 +1,31 @@
+id: reg-004
+domain: regression
+split: test
+persona: terse-dev
+difficulty: easy
+subtopic: "lists, dicts, sets, sorting"
+prompt: |
+  python func merge_counts(a, b): two dicts str->int, return NEW dict with values summed per key (keys from either). must not mutate a or b
+test: |
+  _a = {"x": 1, "y": 2}
+  _b = {"y": 5, "z": 3}
+  _r = merge_counts(_a, _b)
+  assert _r == {"x": 1, "y": 7, "z": 3}
+  assert _a == {"x": 1, "y": 2} and _b == {"y": 5, "z": 3}
+  assert _r is not _a and _r is not _b
+  assert merge_counts({}, {}) == {}
+  assert merge_counts({"k": -2}, {}) == {"k": -2}
+  _e = {}
+  assert merge_counts(_e, {"q": 4}) == {"q": 4} and _e == {}
+reference: |
+  def merge_counts(a, b):
+      out = dict(a)
+      for k, v in b.items():
+          out[k] = out.get(k, 0) + v
+      return out
+broken: |
+  def merge_counts(a, b):
+      out = a
+      for k, v in b.items():
+          out[k] = out.get(k, 0) + v
+      return out

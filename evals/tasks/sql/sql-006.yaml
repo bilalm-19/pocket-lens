@@ -1,0 +1,35 @@
+id: sql-006
+domain: sql
+split: dev
+persona: formal-researcher
+difficulty: medium
+subtopic: subqueries and CTEs
+prompt: 'Given the relation products(id, name, category, price), return the id and name of every product whose price
+  is strictly greater than the arithmetic mean price of the products in its own category. Products with a NULL price
+  are excluded from the mean and can never qualify. A product priced exactly at its category mean does not qualify.
+  Output columns: id, name; order the result by id ascending.'
+db_setup: |
+  CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, category TEXT, price REAL);
+  INSERT INTO products VALUES
+   (1,'Trowel','garden',10),(2,'Hose','garden',20),(3,'Rake','garden',30),(4,'Seed Kit','garden',NULL),
+   (5,'Lawn Mower Blade','garden',90),
+   (6,'Spatula','kitchen',5),(7,'Whisk','kitchen',8),(8,'Ladle','kitchen',12),(9,'Colander','kitchen',15),
+   (10,'Dutch Oven','kitchen',40),(11,'Chef Knife','kitchen',45),
+   (12,'Hammer','tools',50),(13,'Level','tools',55),(14,'Saw','tools',60),(15,'Drill Bits','tools',80),
+   (16,'Jigsaw','tools',110),(17,'Router Table','tools',125),(18,'Clamp Set','tools',NULL);
+expect:
+  ordered: true
+  rows:
+  - [5, Lawn Mower Blade]
+  - [10, Dutch Oven]
+  - [11, Chef Knife]
+  - [16, Jigsaw]
+  - [17, Router Table]
+reference: |
+  SELECT p.id, p.name FROM products p
+  WHERE p.price > (SELECT AVG(q.price) FROM products q WHERE q.category = p.category)
+  ORDER BY p.id;
+broken: |
+  SELECT p.id, p.name FROM products p
+  WHERE p.price > (SELECT AVG(q.price) FROM products q)
+  ORDER BY p.id;

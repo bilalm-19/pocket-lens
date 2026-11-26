@@ -1,0 +1,57 @@
+id: sql-023
+domain: sql
+split: test
+persona: detailed-analyst
+difficulty: hard
+subtopic: group by / having
+prompt: 'Sales leadership wants a 2025 scorecard per sales rep. Tables: reps(id, name) and deals(id, rep_id, created_on,
+  status, amount), where created_on is ''YYYY-MM-DD'', status is one of ''won'', ''lost'', ''open'', and amount
+  may be NULL. Only deals created in calendar year 2025 count; deals with no rep (rep_id NULL) are ignored. Every
+  rep must appear, even reps with no 2025 deals. Columns, in this order: rep name, number of won deals, number of
+  lost deals, number of open deals, win rate = won / (won + lost) as a numeric decimal rounded to 3 places, e.g.
+  0.333 as a number, not text (NULL when the rep has no won or lost deals), and total amount of won deals (0 when
+  none). Order by rep name.'
+db_setup: |
+  CREATE TABLE reps (id INTEGER PRIMARY KEY, name TEXT);
+  CREATE TABLE deals (id INTEGER PRIMARY KEY, rep_id INTEGER, created_on TEXT, status TEXT, amount REAL);
+  INSERT INTO reps VALUES (1,'Alma'),(2,'Boris'),(3,'Cleo'),(4,'Dario'),(5,'Esme');
+  INSERT INTO deals (rep_id, created_on, status, amount) VALUES
+   (1,'2025-01-10','won',5000),(1,'2025-02-11','won',3000),(1,'2025-03-12','lost',1000),(1,'2025-04-13','open',2000),
+   (1,'2025-05-14','lost',500),(1,'2024-12-31','won',9999),
+   (2,'2025-01-20','won',1200),(2,'2025-02-21','lost',400),(2,'2025-06-22','lost',NULL),(2,'2025-07-01','open',NULL),
+   (3,'2025-03-03','open',700),(3,'2025-08-08','open',800),
+   (4,'2024-06-01','won',4000),(4,'2026-01-02','lost',300),
+   (5,'2025-01-05','won',100),(5,'2025-02-05','won',200),(5,'2025-12-31','won',300),(5,'2025-03-05','lost',50),
+   (NULL,'2025-04-04','won',7000);
+expect:
+  ordered: true
+  rows:
+  - [Alma, 2, 2, 1, 0.5, 8000]
+  - [Boris, 1, 2, 1, 0.333, 1200]
+  - [Cleo, 0, 0, 2, null, 0]
+  - [Dario, 0, 0, 0, null, 0]
+  - [Esme, 3, 1, 0, 0.75, 600]
+reference: |
+  SELECT r.name,
+    COUNT(CASE WHEN d.status = 'won' THEN 1 END) AS won,
+    COUNT(CASE WHEN d.status = 'lost' THEN 1 END) AS lost,
+    COUNT(CASE WHEN d.status = 'open' THEN 1 END) AS open_deals,
+    ROUND(1.0 * COUNT(CASE WHEN d.status = 'won' THEN 1 END)
+          / NULLIF(COUNT(CASE WHEN d.status IN ('won', 'lost') THEN 1 END), 0), 3) AS win_rate,
+    COALESCE(SUM(CASE WHEN d.status = 'won' THEN d.amount END), 0) AS won_amount
+  FROM reps r
+  LEFT JOIN deals d ON d.rep_id = r.id AND d.created_on >= '2025-01-01' AND d.created_on < '2026-01-01'
+  GROUP BY r.id, r.name
+  ORDER BY r.name;
+broken: |
+  SELECT r.name,
+    COUNT(CASE WHEN d.status = 'won' THEN 1 END) AS won,
+    COUNT(CASE WHEN d.status = 'lost' THEN 1 END) AS lost,
+    COUNT(CASE WHEN d.status = 'open' THEN 1 END) AS open_deals,
+    ROUND(COUNT(CASE WHEN d.status = 'won' THEN 1 END)
+          / NULLIF(COUNT(CASE WHEN d.status IN ('won', 'lost') THEN 1 END), 0), 3) AS win_rate,
+    COALESCE(SUM(CASE WHEN d.status = 'won' THEN d.amount END), 0) AS won_amount
+  FROM reps r
+  LEFT JOIN deals d ON d.rep_id = r.id AND d.created_on >= '2025-01-01' AND d.created_on < '2026-01-01'
+  GROUP BY r.id, r.name
+  ORDER BY r.name;

@@ -1,0 +1,38 @@
+id: ds-014
+domain: data-science
+split: test
+persona: detailed-analyst
+difficulty: medium
+subtopic: "pandas: datetime parsing and resampling"
+prompt: |
+  We're reviewing energy usage for one of our buildings. meter.csv has irregular meter readings with columns
+  timestamp (e.g. "2024-01-03 08:00") and kwh (energy consumed since the previous reading). I need total kWh per
+  calendar month covering every month from the first reading's month to the last reading's month; a month with no
+  readings at all must appear with a total of 0.0 rather than being skipped. Please return a pandas Series named
+  result whose index is the month as a string formatted "YYYY-MM" (e.g. "2024-01"), sorted chronologically, and
+  whose values are the float totals.
+files:
+  meter.csv: |
+    timestamp,kwh
+    2024-01-03 08:00,12.5
+    2024-01-15 19:30,7.25
+    2024-01-31 23:59,3.0
+    2024-03-01 00:00,10.0
+    2024-03-18 12:00,4.5
+    2024-04-02 06:45,8.0
+    2024-04-30 22:10,1.75
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.Series)
+  assert [str(i) for i in result.index] == ["2024-01", "2024-02", "2024-03", "2024-04"]
+  _exp = [22.75, 0.0, 14.5, 9.75]
+  assert all(abs(float(a) - b) < 1e-9 for a, b in zip(result.tolist(), _exp))
+reference: |
+  import pandas as pd
+  df = pd.read_csv("meter.csv", parse_dates=["timestamp"])
+  monthly = df.set_index("timestamp")["kwh"].resample("MS").sum()
+  result = pd.Series(monthly.to_numpy(dtype=float), index=monthly.index.strftime("%Y-%m"))
+broken: |
+  import pandas as pd
+  df = pd.read_csv("meter.csv", parse_dates=["timestamp"])
+  result = df.groupby(df["timestamp"].dt.strftime("%Y-%m"))["kwh"].sum()

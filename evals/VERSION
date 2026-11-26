@@ -1,0 +1,6 @@
+eval_version: 1
+hash: cdfff237e564caca
+frozen: 2026-11-26
+tasks: 130 (data-science 40, sql 40, shell 40, regression 10); dev 49 / test 81
+stack: python 3.12, pandas 3.1.1, numpy 2.5.4, scikit-learn 1.9.1, sqlite 3.45.1
+policy: frozen. Do not edit evals/tasks. Any change bumps eval_version and scores across versions are not compared.

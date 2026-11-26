@@ -1,0 +1,60 @@
+id: sh-036
+domain: shell
+split: test
+persona: formal-researcher
+difficulty: medium
+subtopic: "tar/gzip and file manipulation (rename, move, copy)"
+prompt: |
+  The file backup.b64 contains, base64-encoded, a gzip-compressed tar archive whose members have relative paths
+  beginning with `etc/`, `var/` or `home/`. Restore only the members under the top-level `etc/` directory into a new
+  directory restored/, with that leading `etc/` component removed (so the member etc/app/main.yml must end up as
+  restored/app/main.yml). When the script finishes, no other member of the archive (nor an un-stripped etc/ tree) may
+  exist anywhere in the working directory; a temporary copy of the archive itself is allowed. Print exactly two lines:
+  `archive_files=N`, the number of regular-file members in the whole archive, and `restored_files=M`, the number of
+  regular files now present under restored/.
+files:
+  backup.b64: |
+    H4sIAAAAAAAAA+2YwXLCIBCGPecpeAAbISGJk7dBs9aMGDKAsX37Qjr2ENtxdAQ7ul8OEC7LzL8/
+    Cwt2vZgFhjqqohhHx3Qc54yXnGZllnO/XhYZnZEi9MY8B2OFJiRGqP8IOP1F3wfNgev1r3KK+kfh
+    pP9adZu0CZMGV+vPKOcV6h+Dif5Svaefe3nfGF7gkvO/9ef5RH9WFc7/9L7b+J0X11/CALImbbdR
+    yaaVUJPFILTPA58WqRuTR28RCcjJ/3vRdvd3/jeX/Z9Nz//KHQno/wgY0APoOiGkV9rWZEmX1P0c
+    ld6BNjXhaP+nxvt/q4w1qZBSHYPEuOj/jJ35nzH0fwyM2TY1YTQdv8US7f5a+Mte6Bi39H/yAt9/
+    MfD6N8KKkElwQ/+H8xL1j8GP/s0qtR82SIyL9T8/6/8UZYH1PwZtMx+EPEDC5kL2W5Fk8xVYgdeA
+    F2Gr9hD6AnBD/S8rrP9RGPV3j8B0JXahYlw+/6f9X8oy7P9EwUlPpFK7NyHbHRB1sKZtgLhlLAGv
+    wOh/DaLZwwPvf9XU/2WF/o9CD9qoTkjSKQtmThrlZ0SDsUoDngEIgiDPyhdNf2wXACgAAA==
+expect:
+  absent:
+    - etc
+    - var
+    - home
+    - restored/etc
+    - restored/var
+    - restored/home
+    - restored/data
+    - restored/readme.txt
+    - restored/etc.bak
+  stdout: |
+    archive_files=6
+    restored_files=3
+  files:
+    restored/app/main.yml: |
+      server:
+        port: 8080
+        workers: 4
+    restored/app/conf.d/log.yml: |
+      level: info
+      file: /var/log/app.log
+    restored/hosts.allow: |
+      sshd: 10.0.0.0/8
+reference: |
+  base64 -d backup.b64 > backup.tar.gz
+  mkdir -p restored
+  tar -xzf backup.tar.gz -C restored --strip-components=1 etc/
+  echo "archive_files=$(tar -tvzf backup.tar.gz | grep -c '^-')"
+  echo "restored_files=$(find restored -type f | wc -l)"
+broken: |
+  base64 -d backup.b64 > backup.tar.gz
+  mkdir -p restored
+  tar -xzf backup.tar.gz -C restored etc/
+  echo "archive_files=$(tar -tvzf backup.tar.gz | grep -c '^-')"
+  echo "restored_files=$(find restored -type f | wc -l)"

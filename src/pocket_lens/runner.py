@@ -30,6 +30,17 @@ def _git_state() -> str:
         return "unknown"
 
 
+def _versions() -> dict:
+    """Library versions the sandbox uses: expected values in tests depend on them."""
+    out = {"python": sys.version.split()[0]}
+    for mod in ("pandas", "numpy", "sklearn", "matplotlib"):
+        try:
+            out[mod] = __import__(mod).__version__
+        except Exception:
+            out[mod] = None
+    return out
+
+
 def _server_props(endpoint: str) -> dict:
     """Best effort: llama-server exposes /props with the loaded model and chat template info."""
     try:
@@ -60,6 +71,7 @@ def run_eval(cfg: dict, tasks_root, out_root, split="dev", domain=None, limit=No
     meta = {
         "run_id": run_id,
         "name": cfg["name"],
+        "system": cfg.get("system", cfg["name"]),  # base | mixed | routed (for the scoreboard)
         "split": split,
         "domain": domain,
         "n_tasks": len(tasks),
@@ -68,6 +80,7 @@ def run_eval(cfg: dict, tasks_root, out_root, split="dev", domain=None, limit=No
         "endpoint": cfg["endpoint"],
         "model": cfg.get("model", ""),
         "server": _server_props(cfg["endpoint"]),
+        "versions": _versions(),
         "started": dt.datetime.now().isoformat(timespec="seconds"),
     }
     (run_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))

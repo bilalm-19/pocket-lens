@@ -1,0 +1,38 @@
+id: ds-003
+domain: data-science
+split: test
+persona: messy-typist
+difficulty: medium
+subtopic: "pandas: filtering and boolean masks"
+prompt: |
+  ok so i got scores.csv (cols name, class, math, science, attendance) and i need the kids who qualify for the
+  award thing, rule is the AVERAGE of math and science has to be 70 or more (not each one, the avg of the two) plus
+  attendance at least 0.9 and they cant be in class C. put the names in a python list called result, same order as
+  the file pls
+files:
+  scores.csv: |
+    name,class,math,science,attendance
+    ana,A,80,62,0.95
+    ben,B,65,70,0.92
+    cara,C,90,88,0.99
+    dev,A,70,70,0.90
+    eli,B,95,85,0.85
+    fay,B,72,69,0.97
+    gus,A,50,99,0.93
+    hal,C,40,45,0.80
+    ivy,B,69,70,0.91
+    jon,A,100,60,0.89
+test: |
+  assert isinstance(result, list)
+  assert [str(x) for x in result] == ["ana", "dev", "fay", "gus"]
+reference: |
+  import pandas as pd
+  df = pd.read_csv("scores.csv")
+  avg = (df["math"] + df["science"]) / 2
+  mask = (avg >= 70) & (df["attendance"] >= 0.9) & (df["class"] != "C")
+  result = df.loc[mask, "name"].tolist()
+broken: |
+  import pandas as pd
+  df = pd.read_csv("scores.csv")
+  mask = (df["math"] >= 70) & (df["science"] >= 70) & (df["attendance"] >= 0.9) & (df["class"] != "C")
+  result = df.loc[mask, "name"].tolist()

@@ -1,0 +1,54 @@
+id: ds-007
+domain: data-science
+split: dev
+persona: beginner
+difficulty: medium
+subtopic: "pandas: merge/join and concat"
+prompt: |
+  Hi! I'm new to pandas. I have customers.csv (customer_id, name) and orders.csv (order_id, customer_id, amount).
+  In Excel I would do a vlookup to bring the orders next to each customer. What I want is how much each customer
+  spent in total. Every customer from customers.csv must be in the answer, even the ones who never ordered (their
+  total should be 0.0), and orders whose customer_id is not in customers.csv should be ignored. Could you make a
+  DataFrame called result with the columns customer_id, name, total_spent, sorted by customer_id, with the index
+  reset to 0, 1, 2, ...?
+files:
+  customers.csv: |
+    customer_id,name
+    3,Chen
+    1,Ada
+    5,Emil
+    2,Bram
+    4,Dina
+  orders.csv: |
+    order_id,customer_id,amount
+    10,1,25.0
+    11,3,40.5
+    12,1,15.0
+    13,3,9.5
+    14,5,100.0
+    15,3,0.0
+    16,6,30.0
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["customer_id", "name", "total_spent"]
+  assert result["customer_id"].tolist() == [1, 2, 3, 4, 5]
+  assert [str(n) for n in result["name"]] == ["Ada", "Bram", "Chen", "Dina", "Emil"]
+  _exp = [40.0, 0.0, 50.0, 0.0, 100.0]
+  assert all(abs(float(a) - b) < 1e-9 for a, b in zip(result["total_spent"], _exp))
+  assert list(result.index) == list(range(5))
+reference: |
+  import pandas as pd
+  customers = pd.read_csv("customers.csv")
+  orders = pd.read_csv("orders.csv")
+  totals = orders.groupby("customer_id", as_index=False)["amount"].sum().rename(columns={"amount": "total_spent"})
+  result = customers.merge(totals, on="customer_id", how="left")
+  result["total_spent"] = result["total_spent"].fillna(0.0)
+  result = result.sort_values("customer_id").reset_index(drop=True)[["customer_id", "name", "total_spent"]]
+broken: |
+  import pandas as pd
+  customers = pd.read_csv("customers.csv")
+  orders = pd.read_csv("orders.csv")
+  merged = customers.merge(orders, on="customer_id")
+  result = merged.groupby(["customer_id", "name"], as_index=False)["amount"].sum()
+  result = result.rename(columns={"amount": "total_spent"}).sort_values("customer_id").reset_index(drop=True)

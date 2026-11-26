@@ -23,7 +23,8 @@ dedupe against the frozen eval is mandatory.
 
 ## Steps
 - [ ] Inventory sources: user's own past code, open DS code datasets, generated examples (kept only if they pass execution)
-- [ ] Record each source's license in `docs/DATA_SOURCES.md`
+- [ ] Record each source in `docs/DATA_SOURCES.md`: URL, version, licence, what we used, and the attribution the licence requires; keep required notices (CC-BY credit, MIT/Apache notices) in the repo; for per-file-licence sources (e.g. The Stack) keep the licence per example and use permissive files only
+- [ ] Add a "Credits and licences" section to the README (Qwen3.5 Apache 2.0, llama.cpp MIT, datasets used)
 - [ ] Dedupe against ALL eval tasks (exact + near-duplicate); save a dedupe report
 - [ ] Log failure categories from the baseline that the data should target
 

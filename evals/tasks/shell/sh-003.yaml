@@ -1,0 +1,33 @@
+id: sh-003
+domain: shell
+split: dev
+persona: detailed-analyst
+difficulty: easy
+subtopic: "grep, cut, sort, uniq counting pipelines"
+prompt: |
+  We are sizing the audience of our internal wiki for the quarterly report. The web server writes access.log in the
+  usual combined format, one request per line, and the client IP address is the first space-separated field of each
+  line. The same client usually shows up many times, and not always on consecutive lines. Please print a single number:
+  how many distinct client IP addresses appear in access.log.
+files:
+  access.log: |
+    10.0.4.17 - - [03/Mar/2024:09:00:01 +0000] "GET /wiki/Home HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+    10.0.4.17 - - [03/Mar/2024:09:00:02 +0000] "GET /static/app.css HTTP/1.1" 200 812 "-" "Mozilla/5.0"
+    192.168.1.20 - - [03/Mar/2024:09:01:13 +0000] "GET /wiki/Onboarding HTTP/1.1" 200 7340 "-" "Mozilla/5.0"
+    10.0.4.17 - - [03/Mar/2024:09:02:40 +0000] "GET /wiki/Payroll HTTP/1.1" 403 210 "-" "Mozilla/5.0"
+    172.16.0.5 - - [03/Mar/2024:09:03:00 +0000] "POST /api/search HTTP/1.1" 200 1530 "-" "curl/8.0"
+    192.168.1.20 - - [03/Mar/2024:09:03:12 +0000] "GET /wiki/Onboarding/IT HTTP/1.1" 200 4410 "-" "Mozilla/5.0"
+    10.0.4.171 - - [03/Mar/2024:09:04:55 +0000] "GET /wiki/Home HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+    172.16.0.5 - - [03/Mar/2024:09:05:30 +0000] "POST /api/search HTTP/1.1" 200 980 "-" "curl/8.0"
+    10.0.4.17 - - [03/Mar/2024:09:06:01 +0000] "GET /wiki/Home HTTP/1.1" 304 0 "-" "Mozilla/5.0"
+    10.20.0.9 - - [03/Mar/2024:09:07:44 +0000] "GET /wiki/Holidays HTTP/1.1" 200 2048 "-" "Mozilla/5.0"
+    192.168.1.20 - - [03/Mar/2024:09:08:09 +0000] "GET /favicon.ico HTTP/1.1" 404 153 "-" "Mozilla/5.0"
+    10.20.0.9 - - [03/Mar/2024:09:09:21 +0000] "GET /wiki/Holidays/2024 HTTP/1.1" 200 3011 "-" "Mozilla/5.0"
+    172.16.0.5 - - [03/Mar/2024:09:10:02 +0000] "POST /api/search HTTP/1.1" 500 77 "-" "curl/8.0"
+    10.0.4.17 - - [03/Mar/2024:09:11:15 +0000] "GET /wiki/Payroll HTTP/1.1" 403 210 "-" "Mozilla/5.0"
+expect:
+  stdout: "5"
+reference: |
+  cut -d' ' -f1 access.log | sort -u | wc -l
+broken: |
+  cut -d' ' -f1 access.log | uniq | wc -l

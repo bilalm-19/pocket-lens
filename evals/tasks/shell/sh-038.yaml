@@ -1,0 +1,33 @@
+id: sh-038
+domain: shell
+split: test
+persona: terse-dev
+difficulty: medium
+subtopic: "CSV or log summarising with standard tools"
+prompt: "requests per hour from proxy.log, hour = HH in the [DD/Mon/YYYY:HH:MM:SS +0000] stamp (all lines same day, lines not in time order). print 'HH count' sorted by HH asc, only hours that appear"
+files:
+  proxy.log: |
+    10.1.1.1 - - [12/Jun/2024:08:15:02 +0000] "GET /a HTTP/1.1" 200 10
+    10.1.1.2 - - [12/Jun/2024:08:47:30 +0000] "GET /b HTTP/1.1" 200 10
+    10.1.1.3 - - [12/Jun/2024:09:01:11 +0000] "GET /c HTTP/1.1" 200 10
+    10.1.1.1 - - [12/Jun/2024:08:59:59 +0000] "GET /a HTTP/1.1" 200 10
+    10.1.1.4 - - [12/Jun/2024:13:20:00 +0000] "GET /d HTTP/1.1" 500 10
+    10.1.1.5 - - [12/Jun/2024:09:30:45 +0000] "GET /e HTTP/1.1" 200 10
+    10.1.1.2 - - [12/Jun/2024:13:21:09 +0000] "GET /b HTTP/1.1" 200 10
+    10.1.1.6 - - [12/Jun/2024:08:05:00 +0000] "GET /f HTTP/1.1" 200 10
+    10.1.1.3 - - [12/Jun/2024:23:59:58 +0000] "GET /c HTTP/1.1" 200 10
+    10.1.1.7 - - [12/Jun/2024:00:00:01 +0000] "GET /g HTTP/1.1" 200 10
+    10.1.1.4 - - [12/Jun/2024:13:45:12 +0000] "GET /d HTTP/1.1" 200 10
+    10.1.1.5 - - [12/Jun/2024:09:10:13 +0000] "GET /e HTTP/1.1" 304 10
+    10.1.1.1 - - [12/Jun/2024:13:02:44 +0000] "GET /a HTTP/1.1" 200 10
+expect:
+  stdout: |
+    00 1
+    08 4
+    09 3
+    13 4
+    23 1
+reference: |
+  cut -d: -f2 proxy.log | sort | uniq -c | awk '{print $2, $1}'
+broken: |
+  cut -d: -f2 proxy.log | uniq -c | awk '{print $2, $1}'

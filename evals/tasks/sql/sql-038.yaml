@@ -1,0 +1,25 @@
+id: sql-038
+domain: sql
+split: test
+persona: terse-dev
+difficulty: easy
+subtopic: 'DML: insert / update / delete, checked by table state afterwards'
+prompt: sessions(id, user_id, expires_at) expires_at 'YYYY-MM-DD HH:MM:SS' or NULL (never expires). delete sessions
+  that expired before 2025-03-01 00:00:00. keep NULLs and anything at/after that instant
+db_setup: |
+  CREATE TABLE sessions (id INTEGER PRIMARY KEY, user_id INTEGER, expires_at TEXT);
+  INSERT INTO sessions VALUES
+   (1,10,'2025-02-27 23:59:59'),(2,11,'2025-03-01 00:00:00'),(3,12,NULL),(4,13,'2025-03-01 09:30:00'),
+   (5,14,'2024-12-31 12:00:00'),(6,15,'2025-03-15 08:00:00'),(7,16,'2025-02-28 18:45:00');
+expect:
+  ordered: true
+  post_query: SELECT id FROM sessions ORDER BY id
+  rows:
+  - [2]
+  - [3]
+  - [4]
+  - [6]
+reference: |
+  DELETE FROM sessions WHERE expires_at < '2025-03-01 00:00:00';
+broken: |
+  DELETE FROM sessions WHERE date(expires_at) <= '2025-03-01';

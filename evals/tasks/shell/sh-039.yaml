@@ -1,0 +1,37 @@
+id: sh-039
+domain: shell
+split: test
+persona: detailed-analyst
+difficulty: medium
+subtopic: "CSV or log summarising with standard tools"
+prompt: |
+  HR asked for a one-glance payroll summary by department ahead of budget planning. employees.csv has a header row and
+  the columns id,name,dept,salary (comma-separated, no quoting, salaries are whole numbers and all different). For each
+  department print one line `dept,headcount,total_salary,top_earner`, where top_earner is the name of the person with
+  the highest salary in that department. Order the lines by total_salary from largest to smallest. Do not print a
+  header line.
+files:
+  employees.csv: |
+    id,name,dept,salary
+    1,Ama Owusu,engineering,98000
+    2,Ben Ito,sales,61000
+    3,Cara Diaz,engineering,120000
+    4,Dev Patel,support,45000
+    5,Eve Moss,sales,72000
+    6,Finn Kerr,engineering,87000
+    7,Gia Lund,support,47000
+    8,Hal Ruiz,sales,105000
+    9,Ivy Chen,marketing,93000
+    10,Jo Park,support,52000
+expect:
+  stdout: |
+    engineering,3,305000,Cara Diaz
+    sales,3,238000,Hal Ruiz
+    support,3,144000,Jo Park
+    marketing,1,93000,Ivy Chen
+reference: |
+  awk -F, 'NR > 1 { n[$3]++; t[$3] += $4; if (!($3 in m) || $4 + 0 > m[$3]) { m[$3] = $4 + 0; who[$3] = $2 } }
+    END { for (d in n) printf "%s,%d,%d,%s\n", d, n[d], t[d], who[d] }' employees.csv | sort -t, -k3,3nr
+broken: |
+  awk -F, 'NR > 1 { n[$3]++; t[$3] += $4; if (!($3 in m) || $4 + 0 > m[$3]) { m[$3] = $4 + 0; who[$3] = $2 } }
+    END { for (d in n) printf "%s,%d,%d,%s\n", d, n[d], t[d], who[d] }' employees.csv | sort -t, -k3,3r

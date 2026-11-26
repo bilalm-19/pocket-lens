@@ -1,0 +1,34 @@
+id: sql-035
+domain: sql
+split: test
+persona: formal-researcher
+difficulty: easy
+subtopic: set operations (union, except, intersect)
+prompt: 'Given customers(id, name, city) and suppliers(id, name, city), where city may be NULL, return the set of
+  distinct non-NULL cities in which there is at least one customer or at least one supplier. Each city must appear
+  exactly once. Single output column: city, sorted ascending.'
+db_setup: |
+  CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT);
+  CREATE TABLE suppliers (id INTEGER PRIMARY KEY, name TEXT, city TEXT);
+  INSERT INTO customers VALUES (1,'c1','Lyon'),(2,'c2','Porto'),(3,'c3','Lyon'),(4,'c4','Graz'),(5,'c5',NULL),
+   (6,'c6','Oslo');
+  INSERT INTO suppliers VALUES (1,'s1','Porto'),(2,'s2','Turin'),(3,'s3',NULL),(4,'s4','Graz'),(5,'s5','Bergen');
+expect:
+  ordered: true
+  rows:
+  - [Bergen]
+  - [Graz]
+  - [Lyon]
+  - [Oslo]
+  - [Porto]
+  - [Turin]
+reference: |
+  SELECT city FROM customers WHERE city IS NOT NULL
+  UNION
+  SELECT city FROM suppliers WHERE city IS NOT NULL
+  ORDER BY city;
+broken: |
+  SELECT city FROM customers WHERE city IS NOT NULL
+  UNION ALL
+  SELECT city FROM suppliers WHERE city IS NOT NULL
+  ORDER BY city;

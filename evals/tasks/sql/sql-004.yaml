@@ -1,0 +1,29 @@
+id: sql-004
+domain: sql
+split: dev
+persona: messy-typist
+difficulty: easy
+subtopic: group by / having
+prompt: ok so i got an orders table, cols are id, customer, status, amount. i need for each status how many orders
+  + the total amount (just sum of amount) but ONLY statuses that have more then 3 orders, like 4 or more. give me
+  status, order count, total amount in that order, dont care about row order
+db_setup: |
+  CREATE TABLE orders (id INTEGER PRIMARY KEY, customer TEXT, status TEXT, amount REAL);
+  INSERT INTO orders VALUES
+   (1,'kim','shipped',120.50),(2,'lou','shipped',35.00),(3,'max','pending',80.00),(4,'kim','cancelled',15.25),
+   (5,'ned','delivered',220.00),(6,'ola','shipped',64.10),(7,'pat','delivered',18.90),(8,'lou','pending',42.00),
+   (9,'max','cancelled',99.99),(10,'ned','shipped',12.00),(11,'ola','returned',75.00),(12,'pat','delivered',300.00),
+   (13,'kim','cancelled',8.75),(14,'lou','shipped',47.30),(15,'max','delivered',61.00),(16,'ned','pending',19.50),
+   (17,'ola','cancelled',22.00),(18,'pat','returned',33.33),(19,'kim','delivered',88.80),(20,'lou','shipped',150.00);
+expect:
+  ordered: false
+  rows:
+  - [cancelled, 4, 145.99]
+  - [delivered, 5, 688.7]
+  - [shipped, 6, 428.9]
+reference: |
+  SELECT status, COUNT(*) AS order_count, SUM(amount) AS total_amount
+  FROM orders GROUP BY status HAVING COUNT(*) > 3;
+broken: |
+  SELECT status, COUNT(*) AS order_count, SUM(amount) AS total_amount
+  FROM orders GROUP BY status HAVING COUNT(*) >= 3;

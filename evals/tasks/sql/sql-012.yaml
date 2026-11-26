@@ -1,0 +1,41 @@
+id: sql-012
+domain: sql
+split: dev
+persona: messy-typist
+difficulty: medium
+subtopic: CASE expressions and NULL handling
+prompt: 'hey so table scores has id, student, score (REAL, can be NULL if they didnt sit the test). need to bucket
+  em: ''A'' if score >= 90, ''B'' if >= 80 and under 90, ''C'' if >= 70 and under 80, ''F'' if under 70, and ''no
+  score'' when its NULL (those are NOT F!!). then count students per bucket. cols bucket, count. only buckets that
+  have someone, order doesnt matter'
+db_setup: |
+  CREATE TABLE scores (id INTEGER PRIMARY KEY, student TEXT, score REAL);
+  INSERT INTO scores VALUES
+   (1,'amir',95),(2,'bea',90),(3,'cole',89.5),(4,'dana',88),(5,'eko',80),(6,'flo',79.99),(7,'gil',75),
+   (8,'hal',70),(9,'ina',69.9),(10,'jo',55),(11,'kai',NULL),(12,'lin',NULL),(13,'mo',100),(14,'nia',82),
+   (15,'oz',61),(16,'pam',NULL);
+expect:
+  ordered: false
+  rows:
+  - [A, 3]
+  - [B, 4]
+  - [C, 3]
+  - [F, 3]
+  - [no score, 3]
+reference: |
+  SELECT CASE
+           WHEN score IS NULL THEN 'no score'
+           WHEN score >= 90 THEN 'A'
+           WHEN score >= 80 THEN 'B'
+           WHEN score >= 70 THEN 'C'
+           ELSE 'F' END AS bucket,
+         COUNT(*) AS n
+  FROM scores GROUP BY bucket;
+broken: |
+  SELECT CASE
+           WHEN score >= 90 THEN 'A'
+           WHEN score >= 80 THEN 'B'
+           WHEN score >= 70 THEN 'C'
+           ELSE 'F' END AS bucket,
+         COUNT(*) AS n
+  FROM scores GROUP BY bucket;

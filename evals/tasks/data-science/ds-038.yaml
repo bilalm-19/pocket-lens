@@ -1,0 +1,67 @@
+id: ds-038
+domain: data-science
+split: dev
+persona: messy-typist
+difficulty: easy
+subtopic: "matplotlib: build a figure whose properties are checkable (title, labels, line/bar data, number of axes)"
+prompt: |
+  can u make a bar chart from pets.csv (it has a species column, one row per pet) showing how many pets of each
+  species, biggest bar first going down (if two are tied put them alphabetical), title "Pets by species", y axis
+  label "Count", x axis label "Species". one plot only, matplotlib, and keep the figure in a variable called fig
+  dont close it
+files:
+  pets.csv: |
+    name,species
+    rex,dog
+    tom,cat
+    max,dog
+    nemo,fish
+    kiki,bird
+    luna,cat
+    bo,dog
+    mimi,cat
+    tweety,bird
+    dory,fish
+    sam,dog
+    coco,bird
+    felix,cat
+    nibbles,hamster
+    fido,dog
+    salem,cat
+test: |
+  import matplotlib.figure as _mf
+  assert isinstance(fig, _mf.Figure)
+  assert len(fig.axes) == 1
+  _ax = fig.axes[0]
+  fig.canvas.draw()
+  assert _ax.get_title() == "Pets by species"
+  assert _ax.get_ylabel() == "Count" and _ax.get_xlabel() == "Species"
+  _bars = [p for p in _ax.patches]
+  assert [round(b.get_height()) for b in _bars] == [5, 5, 3, 2, 1]
+  _labels = [t.get_text() for t in _ax.get_xticklabels()]
+  assert _labels == ["cat", "dog", "bird", "fish", "hamster"], _labels
+reference: |
+  import matplotlib
+  matplotlib.use("Agg")
+  import matplotlib.pyplot as plt
+  import pandas as pd
+  df = pd.read_csv("pets.csv")
+  counts = df["species"].value_counts()
+  counts = counts.rename_axis("species").reset_index(name="n").sort_values(["n", "species"], ascending=[False, True])
+  fig, ax = plt.subplots()
+  ax.bar(counts["species"].tolist(), counts["n"].tolist())
+  ax.set_title("Pets by species")
+  ax.set_xlabel("Species")
+  ax.set_ylabel("Count")
+broken: |
+  import matplotlib
+  matplotlib.use("Agg")
+  import matplotlib.pyplot as plt
+  import pandas as pd
+  df = pd.read_csv("pets.csv")
+  counts = df["species"].value_counts()
+  fig, ax = plt.subplots()
+  ax.bar(counts.index.tolist(), counts.tolist())
+  ax.set_title("Pets by species")
+  ax.set_xlabel("Species")
+  ax.set_ylabel("Count")

@@ -1,0 +1,30 @@
+id: sql-018
+domain: sql
+split: test
+persona: messy-typist
+difficulty: easy
+subtopic: select, filter, order, limit
+prompt: need all customers w/ a gmail address, table customers(id, name, email). gmail means the email ends with
+  exactly '@gmail.com' (upper/lower case dont matter), stuff like mygmail.com or gmail.com.au is NOT gmail. give
+  name and email, sort by name pls
+db_setup: |
+  CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, email TEXT);
+  INSERT INTO customers VALUES
+   (1,'Nora','nora.b@gmail.com'),(2,'Owen','owen@mygmail.com'),(3,'Pia','PIA.K@GMAIL.COM'),(4,'Quinn','quinn@yahoo.com'),
+   (5,'Ravi','ravi@gmail.com.au'),(6,'Sara','sara@gmail.com'),(7,'Theo',NULL),(8,'Uma','uma@googlemail.com'),
+   (9,'Vic','vic@notgmail.com'),(10,'Wes','wes.gmail.com@outlook.com'),(11,'Abe','abe_99@Gmail.com');
+expect:
+  ordered: true
+  rows:
+  - [Abe, abe_99@Gmail.com]
+  - [Nora, nora.b@gmail.com]
+  - [Pia, PIA.K@GMAIL.COM]
+  - [Sara, sara@gmail.com]
+reference: |
+  SELECT name, email FROM customers
+  WHERE lower(email) LIKE '%@gmail.com'
+  ORDER BY name;
+broken: |
+  SELECT name, email FROM customers
+  WHERE email LIKE '%gmail.com'
+  ORDER BY name;

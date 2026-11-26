@@ -1,0 +1,56 @@
+id: sh-030
+domain: shell
+split: test
+persona: messy-typist
+difficulty: hard
+subtopic: "loops, conditionals, and variables in a short script"
+prompt: |
+  hey can u write me a script for the shop orders, orders.txt is one order per line: id qty unit_price coupon
+  (space seperated, coupon is - when theres none). subtotal = qty*unit_price, then the coupon rules r:
+  SAVE10 = 10% off the subtotal. HALF = half price BUT only if qty is 2 or more, otherwise no discount.
+  FLAT5 = 5 off the subtotal but the total cant go below 0. - or any other code nobody knows = no discount.
+  print "id total" for each order in file order with total having 2 decimals, and then a last line
+  "grand total X" (X = sum of all the totals, 2 decimals too)
+files:
+  orders.txt: |
+    A100 2 15.00 -
+    A101 1 40.00 SAVE10
+    A102 3 10.50 HALF
+    A103 1 80.00 HALF
+    A104 1 4.00 FLAT5
+    A105 4 12.25 FLAT5
+    A106 2 19.90 SAVE10
+    A107 5 2.00 BOGUS
+    A108 2 7.50 HALF
+expect:
+  stdout: |
+    A100 30.00
+    A101 36.00
+    A102 15.75
+    A103 80.00
+    A104 0.00
+    A105 44.00
+    A106 35.82
+    A107 10.00
+    A108 7.50
+    grand total 259.07
+reference: |
+  awk '{
+    sub_ = $2 * $3; t = sub_
+    if ($4 == "SAVE10") t = sub_ * 0.9
+    else if ($4 == "HALF" && $2 >= 2) t = sub_ / 2
+    else if ($4 == "FLAT5") { t = sub_ - 5; if (t < 0) t = 0 }
+    printf "%s %.2f\n", $1, t
+    g += t
+  }
+  END { printf "grand total %.2f\n", g }' orders.txt
+broken: |
+  awk '{
+    sub_ = $2 * $3; t = sub_
+    if ($4 == "SAVE10") t = sub_ * 0.9
+    else if ($4 == "HALF") t = sub_ / 2
+    else if ($4 == "FLAT5") { t = sub_ - 5; if (t < 0) t = 0 }
+    printf "%s %.2f\n", $1, t
+    g += t
+  }
+  END { printf "grand total %.2f\n", g }' orders.txt

@@ -1,0 +1,58 @@
+id: reg-005
+domain: regression
+split: dev
+persona: formal-researcher
+difficulty: hard
+subtopic: "recursion and simple algorithms"
+prompt: |
+  Write a Python function dir_sizes(tree) for a file-system tree given as nested dicts: each key is a
+  name; a value that is an int is a file of that size in bytes, and a value that is a dict is a subdirectory
+  (possibly empty). The argument tree is the root directory. Return a dict mapping the path of EVERY directory to
+  its total size, where the total includes all files in that directory and, recursively, in all of its
+  subdirectories. Paths are formed as follows: the root is "/", a child of the root named a is "/a", and its child
+  b is "/a/b" (no trailing slash, never a double slash). Empty directories have total 0. Files do not appear as
+  keys in the result.
+test: |
+  _t = {
+      "readme.txt": 10,
+      "src": {"main.py": 200, "util": {"a.py": 30, "b.py": 70}, "empty": {}},
+      "docs": {"guide.md": 400},
+      "z": 1,
+  }
+  assert dir_sizes(_t) == {"/": 711, "/src": 300, "/src/util": 100, "/src/empty": 0, "/docs": 400}
+  assert dir_sizes({}) == {"/": 0}
+  assert dir_sizes({"a": {"b": {"c": {"f": 5}}}}) == {"/": 5, "/a": 5, "/a/b": 5, "/a/b/c": 5}
+  assert dir_sizes({"x": 3, "y": 4}) == {"/": 7}
+reference: |
+  def dir_sizes(tree):
+      out = {}
+
+      def walk(node, path):
+          total = 0
+          for name, val in node.items():
+              if isinstance(val, dict):
+                  child = (path.rstrip("/") + "/" + name)
+                  total += walk(val, child)
+              else:
+                  total += val
+          out[path] = total
+          return total
+
+      walk(tree, "/")
+      return out
+broken: |
+  def dir_sizes(tree):
+      out = {}
+
+      def walk(node, path):
+          total = 0
+          for name, val in node.items():
+              if isinstance(val, dict):
+                  walk(val, path.rstrip("/") + "/" + name)
+              else:
+                  total += val
+          out[path] = total
+          return total
+
+      walk(tree, "/")
+      return out

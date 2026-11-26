@@ -1,0 +1,55 @@
+id: ds-006
+domain: data-science
+split: test
+persona: senior-engineer
+difficulty: medium
+subtopic: "pandas: groupby and aggregation (named aggs, multiple stats)"
+prompt: |
+  weather.csv (city, temp, rain_mm). Per city: temp_min, temp_max, temp_mean, and rain_days = number of rows with
+  rain_mm > 0. Result: DataFrame `result` indexed by city with exactly those four columns in that order; temp_*
+  float, rain_days an integer dtype column (not float, not bool).
+files:
+  weather.csv: |
+    city,temp,rain_mm
+    oslo,3.5,0.0
+    oslo,-1.0,2.4
+    lima,22.0,0.0
+    oslo,0.5,0.0
+    rome,15.0,1.2
+    oslo,4.0,5.1
+    lima,24.5,0.0
+    rome,18.5,0.0
+    lima,21.0,0.3
+    rome,12.0,7.8
+    rome,16.5,3.3
+test: |
+  import pandas as _pd
+  assert isinstance(result, _pd.DataFrame)
+  assert list(result.columns) == ["temp_min", "temp_max", "temp_mean", "rain_days"]
+  assert sorted(str(i) for i in result.index) == ["lima", "oslo", "rome"]
+  _exp = {"oslo": (-1.0, 4.0, 1.75, 2), "lima": (21.0, 24.5, 22.5, 1), "rome": (12.0, 18.5, 15.5, 3)}
+  for _c, _v in _exp.items():
+      _row = result.loc[_c]
+      for _k, _e in zip(["temp_min", "temp_max", "temp_mean"], _v[:3]):
+          assert abs(float(_row[_k]) - _e) < 1e-9, (_c, _k)
+      assert result.loc[_c, "rain_days"] == _v[3], (_c, result.loc[_c, "rain_days"])
+  assert _pd.api.types.is_integer_dtype(result["rain_days"].dtype), result["rain_days"].dtype
+reference: |
+  import pandas as pd
+  df = pd.read_csv("weather.csv")
+  result = df.assign(rainy=df["rain_mm"] > 0).groupby("city").agg(
+      temp_min=("temp", "min"),
+      temp_max=("temp", "max"),
+      temp_mean=("temp", "mean"),
+      rain_days=("rainy", "sum"),
+  )
+  result["rain_days"] = result["rain_days"].astype(int)
+broken: |
+  import pandas as pd
+  df = pd.read_csv("weather.csv")
+  result = df.groupby("city").agg(
+      temp_min=("temp", "min"),
+      temp_max=("temp", "max"),
+      temp_mean=("temp", "mean"),
+      rain_days=("rain_mm", "count"),
+  )
