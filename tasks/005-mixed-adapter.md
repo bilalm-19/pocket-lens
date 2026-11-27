@@ -1,6 +1,8 @@
 # 005: Mixed adapter (the control)
 
-**Status:** todo
+**Status:** in progress. First result was negative (adapter worse than base); the training method was reworked. See
+`results/PHASE_5.md` and `docs/TRAINING_FIX_PLAN.md`. Done when the method is frozen and the mixed adapter has a row on the
+frozen test split.
 **Phase:** 5
 
 ## Goal
