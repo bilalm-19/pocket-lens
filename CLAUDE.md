@@ -20,6 +20,7 @@ say so and keep the simpler system. Every claim needs a number from `results/`. 
 (embedding + classify + adapter selection). Also record router ms, TTFT, tok/s, VRAM. Median and p95.
 
 ## Start of every session
+0. If `docs/HANDOFF.md` exists, read it first (current state, open decision, practical notes).
 1. Read `tasks/INDEX.md`, then open the task marked `in-progress` and work from that file.
 2. Read the settled decisions: `grep '\[DECISION\]' .local/LOG.md` (private, gitignored log).
 3. Append to `.local/LOG.md` when you finish a chunk of work; tag any decision `[DECISION]`.
