@@ -14,21 +14,23 @@ import re
 from .extract import extract_code
 from .sandbox import run_bash, run_python
 
-# A backslash before ASCII punctuation is not a valid JSON escape (those are only \" \\ \/), so it is chat-UI
-# markdown escaping and is safe to drop: \` \* \. \_ \: \$ \{ \} \~ ...
-_MD_ESCAPE = re.compile(r"(?<!\\)\\([!#$%&'()*+,.:;<=>?@\[\]^_`{|}~-])")
-# After decoding, a printf/echo format like '%s\n' sometimes arrives as backslash + real newline right before the
-# closing quote. Restore the two characters \n. A wrong guess is caught later: examples are verified by execution.
-_BROKEN_NL = re.compile(r"\\\n(?=['\"])")
+# The chat UI copies text through markdown, which doubles every backslash that sits directly before ASCII
+# punctuation (including another backslash) and also inserts a backslash before characters like ` * _ . : ~.
+# Backslashes before letters/digits are left alone. So a run of k backslashes followed by char c came from:
+#   c is punctuation: k // 2 original backslashes (odd k = one inserted markdown escape on top)
+#   otherwise:        (k + 1) // 2 original backslashes (all but the last were doubled)
+# Verified on real pastes: \\2 arrived as \\\2, \\n as \\\n, \" as \\", and ` as \`.
+_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[]^_`{|}~")
+_RUN = re.compile(r"(\\+)(.?)", re.S)
 
 
 def repair(text: str) -> str:
-    text = text.replace('\\\\"', '\\"')  # \\"  ->  \"   (doubled escape before a quote)
-    return _MD_ESCAPE.sub(r"\1", text)
+    def undo(m):
+        k, c = len(m.group(1)), m.group(2)
+        j = k // 2 if c in _PUNCT else (k + 1) // 2
+        return "\\" * j + c
 
-
-def repair_response(resp: str) -> str:
-    return _BROKEN_NL.sub(r"\\n", resp)
+    return _RUN.sub(undo, text)
 
 
 def parse_batch(text: str) -> tuple[list[dict], int]:
@@ -46,7 +48,6 @@ def parse_batch(text: str) -> tuple[list[dict], int]:
             i += 1
             continue
         if isinstance(obj, dict) and "prompt" in obj and "response" in obj:
-            obj["response"] = repair_response(obj["response"])
             if obj.get("files"):  # real files end with a newline; `while read` drops an unterminated last line
                 obj["files"] = {k: (v if v == "" or v.endswith("\n") else v + "\n") for k, v in obj["files"].items()}
             out.append(obj)
