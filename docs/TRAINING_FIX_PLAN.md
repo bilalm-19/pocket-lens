@@ -199,6 +199,33 @@ all need at least one correct attempt, so they learn nothing from these. Chosen 
 Why this over the alternatives: it is the only option here that produces passing answers for prompts the base cannot
 solve, while keeping the answers in the model's own style.
 
+### Repaired prompts, then own-passing-answers again (2026-11-27)
+A prompt-sufficiency review (can the prompt alone determine the expected output?) of the 306 testable training prompts found
+99 needing added facts (literal values, output format, ordering, tie rules) and 6 contradictory/unreasonable. Repaired
+and re-sampled with the base model (230 train prompts, 76 held-out):
+
+| Base model, greedy, same prompts | Before repair | After repair |
+|---|---|---|
+| SQL (train prompts) | 62% | 81% |
+| Shell | 38% | 50% |
+| Data-science | 12% | 17% |
+| Never solved in 8 attempts (SQL / shell / ds) | 24 / 32 / 48 | 7 / 21 / 32 |
+
+Trained "Mixed, own passing answers (repaired prompts)" on 166 passing answers (81 SQL, 64 shell, 21 data-science), 63 steps,
+unchanged recipe, 170 s:
+
+| Measure | Base | Mixed, own passing answers (full, old prompts) | Mixed, own passing answers (repaired prompts) |
+|---|---|---|---|
+| Dev split overall (49) | 25 | 23 | **27** |
+| Dev: data-science / shell / SQL | 4 / 9 / 11 | 6 / 7 / 9 | **8** / 7 / 10 |
+| Held-out data-science (18) | 6% (1) | - | **33% (6)** |
+| Held-out SQL (29) | 83% | - | 83% |
+| Held-out shell (29) | 55% | - | 52% |
+
+Reading: first adapter above the base on dev (27 vs 25), driven by data-science (4 to 8 on dev, 1 to 6 on held-out). SQL and
+shell are level. Differences are small (n = 49 dev, 18 to 29 held-out per domain), so this is encouraging, not established.
+Data-science is the domain with the most room: 32 of 54 training prompts are still never solved even with repaired prompts.
+
 ## 9. Not changed by this plan
 Frozen eval v1, the three-system comparison design (base, mixed, routed), the data pipeline, and the 120-per-domain
 checked pools. The question "do per-domain lenses beat one mixed adapter" is only meaningful once tuning beats the

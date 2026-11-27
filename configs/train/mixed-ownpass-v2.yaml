@@ -1,0 +1,7 @@
+# Mixed adapter (one adapter, all domains), trained on the base model's OWN passing answers to the REPAIRED prompts.
+# Same recipe as every other run.
+name: mixed-ownpass-v2
+recipe: configs/train/recipe.yaml
+train_data: data/splits_rft/v2.train.jsonl
+val_data: data/splits/mixed.val.jsonl     # only for watching loss; not used to judge the result
+output_dir: lenses/mixed-ownpass-v2/adapters

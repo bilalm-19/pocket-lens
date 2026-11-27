@@ -16,7 +16,8 @@ from pocket_lens.runner import SYSTEM_PROMPTS  # noqa: E402
 
 RUNNER = {"data-science": "python", "sql": "sql", "shell": "shell"}
 att, out = sys.argv[1], sys.argv[2]
-tests = {t["id"]: t for t in map(json.loads, open("data/train_tests/tests.jsonl"))}
+tests_path = sys.argv[3] if len(sys.argv) > 3 else "data/train_tests/tests.jsonl"
+tests = {t["id"]: t for t in map(json.loads, open(tests_path))}
 by = collections.defaultdict(list)
 for r in map(json.loads, open(att)):
     if r["passed"] and r["attempt"] > 0:
