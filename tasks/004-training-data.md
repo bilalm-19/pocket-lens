@@ -1,6 +1,6 @@
 # 004: Training data
 
-**Status:** in progress
+**Status:** done (363 train + 39 val examples, equal per domain; see `results/PHASE_4.md`)
 **Phase:** 4
 
 ## Goal

@@ -8,7 +8,7 @@ New tasks: copy `TEMPLATE.md` to `NNN-short-name.md` and add a row here.
 | 001 | [Environment setup](001-env-setup.md) | 0 | done | Sonnet |
 | 002 | [Eval harness (quality + latency)](002-eval-harness.md) | 2 | done | Sonnet for runner/scoring code; **Opus** for authoring + validating tasks, and for the pre-freeze audit |
 | 003 | [Small candidate base + baseline](003-baseline.md) | 1, 3 | done | Sonnet |
-| 004 | [Training data (per-domain + mixed)](004-training-data.md) | 4 | todo | Sonnet (pipeline, dedupe, ChatGPT prompt packs) |
+| 004 | [Training data (per-domain + mixed)](004-training-data.md) | 4 | done | Sonnet (pipeline, dedupe, ChatGPT prompt packs) |
 | 005 | [Mixed adapter (control)](005-mixed-adapter.md) | 5 | todo | Sonnet; Opus if training fails or behaves oddly |
 | 006 | Per-domain lenses: data-science, sql, shell | 6 | todo | Sonnet; Opus for debugging |
 | 007 | Router + routed-system eval | 7 | todo | Sonnet to build; **Opus** to interpret routed vs mixed (stats, honesty about noise) |
