@@ -182,6 +182,23 @@ memory, so this route is not practical as built. Stopped after step 2; nothing w
 (B) on the existing pass/fail attempts, a custom loop that generates with llama.cpp and updates in PyTorch, or vLLM in a
 separate environment (needs approval and may not support this model/GPU).
 
+### Decision (2026-11-27): hinted sampling for never-solved prompts ("option E")
+Of the 215 training prompts, 104 had 0 correct attempts in 8 (48 data-science, 24 SQL, 32 shell). Options A, B and RL
+all need at least one correct attempt, so they learn nothing from these. Chosen approach, suggested by the owner:
+- For a never-solved prompt, give the model a hint toward a correct answer, sample 8 attempts, and grade them with the
+  same tests.
+- Train on the ORIGINAL prompt (hint removed) paired with a passing attempt, so the model learns the answer in its own
+  words and style, not ChatGPT's. Repeat in rounds: newly solved prompts join the training set, and still-unsolved ones
+  get another hinted round.
+- Hints come from the verified stored solutions we already have (every one passes its own test), so no online model or
+  manual copying is needed. Two hint forms to compare: a plain-language description of the approach (preferred, avoids
+  copying) and the stored code ("adapt this, write your own").
+- Guard against copying: compare each passing attempt with the stored solution and drop near-copies; track answer length
+  against the earlier terse-style damage.
+- First a small test on 30 never-solved prompts to measure how often hinted attempts pass and how often they copy.
+Why this over the alternatives: it is the only option here that produces passing answers for prompts the base cannot
+solve, while keeping the answers in the model's own style.
+
 ## 9. Not changed by this plan
 Frozen eval v1, the three-system comparison design (base, mixed, routed), the data pipeline, and the 120-per-domain
 checked pools. The question "do per-domain lenses beat one mixed adapter" is only meaningful once tuning beats the
