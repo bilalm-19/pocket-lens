@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pocket-lens: what we tried and what happened</title>
+<style>
+  :root { --bg:#fafaf8; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3dd; --good:#1f7a4d; --bad:#b3372f; --mid:#8a6d1c; --accent:#2b5fd9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --card:#1f1f1d; --ink:#ecebe6; --muted:#a2a19a; --line:#34332f; --good:#5cc592; --bad:#ef8a82; --mid:#d8b45a; --accent:#7ea2ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 36px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 40px 0 12px; }
+  p { margin: 8px 0; }
+  .sub { color: var(--muted); margin-bottom: 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  .head { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; margin-bottom:6px; }
+  .num { font-weight:700; color:var(--muted); }
+  .title { font-weight:650; font-size:17px; }
+  .chip { font-size:12px; padding:2px 9px; border-radius:99px; border:1px solid currentColor; white-space:nowrap; }
+  .good { color:var(--good); } .bad { color:var(--bad); } .mid { color:var(--mid); }
+  .row { display:grid; grid-template-columns: 110px 1fr; gap:4px 12px; margin:5px 0; }
+  .row b { color:var(--muted); font-weight:600; font-size:14px; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:10px 0; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .bars { margin:10px 0 4px; }
+  .bar { display:grid; grid-template-columns: 250px 1fr 44px; gap:10px; align-items:center; margin:7px 0; font-size:14.5px; }
+  .track { background:var(--line); border-radius:6px; height:14px; position:relative; }
+  .fill { height:100%; border-radius:6px; }
+  .base-line { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--ink); opacity:.55; }
+  .note { color:var(--muted); font-size:14px; }
+  .next li { margin:6px 0; }
+  .callout { border-left:4px solid var(--accent); padding:10px 14px; background:var(--card); border-radius:0 10px 10px 0; margin:14px 0; }
+  @media (max-width: 640px) { .bar { grid-template-columns: 1fr; } .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>pocket-lens: what we tried and what happened</h1>
+<p class="sub">Goal: one small local model (Qwen3.5-4B) plus small add-on "adapters" for data science, SQL and shell, and a test of whether separate adapters beat one adapter trained on everything. Updated 27 Nov 2026.</p>
+
+<div class="callout">
+  <b>Short version.</b> Tests and baseline were built first. Our first attempt at tuning made the model <em>worse</em> (52% to 32% on the final test). We found out why: it was copying ChatGPT's style, and many training prompts were unfair. After fixing both, the newest adapter is slightly ahead of the untuned model on the dev set (27 vs 25 of 49). That is encouraging but small, so it is not proven yet.
+</div>
+
+<h2>The dev scores at a glance</h2>
+<p class="note">Same 49 dev tasks, same untuned model, same grading each time. Only the training changed. The black line is the untuned model.</p>
+<div class="card bars">
+  <div class="bar"><span>Untuned model</span><div class="track"><div class="fill" style="width:51%;background:var(--muted)"></div></div><b>25</b></div>
+  <div class="bar"><span>1. ChatGPT answers, raw</span><div class="track"><div class="fill" style="width:37%;background:var(--bad)"></div><div class="base-line" style="left:51%"></div></div><b>18</b></div>
+  <div class="bar"><span>2. ChatGPT answers, cleaned</span><div class="track"><div class="fill" style="width:41%;background:var(--bad)"></div><div class="base-line" style="left:51%"></div></div><b>20</b></div>
+  <div class="bar"><span>3. Own passing answers (67)</span><div class="track"><div class="fill" style="width:49%;background:var(--mid)"></div><div class="base-line" style="left:51%"></div></div><b>24</b></div>
+  <div class="bar"><span>4. Own passing answers (123)</span><div class="track"><div class="fill" style="width:47%;background:var(--mid)"></div><div class="base-line" style="left:51%"></div></div><b>23</b></div>
+  <div class="bar"><span>5. Own answers, repaired prompts (166)</span><div class="track"><div class="fill" style="width:55%;background:var(--good)"></div><div class="base-line" style="left:51%"></div></div><b>27</b></div>
+</div>
+<p class="note">Out of 49 tasks. Only the drop to 18 is a clear signal. The steps from 23 to 27 are within noise on a set this small.</p>
+
+<h2>What we did, step by step</h2>
+
+<div class="card">
+  <div class="head"><span class="num">1</span><span class="title">Set up and check the tools work</span><span class="chip good">worked</span></div>
+  <div class="row"><b>What</b><span>Picked Qwen3.5-4B. Confirmed we can train an adapter on this 8 GB laptop GPU and load it in llama.cpp (the fast runner).</span></div>
+  <div class="row"><b>Result</b><span>Both worked. The 4-bit "Q4_K_M" version runs at about 76 tokens a second.</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">2</span><span class="title">Build the test (the "eval") before any training</span><span class="chip good">worked</span></div>
+  <div class="row"><b>What</b><span>130 tasks (40 each for data science, SQL, shell, plus 10 general). Each is graded by running the code and checking the result, never by comparing wording. An independent audit found 8 major issues, all fixed. Then it was frozen so it can never be quietly changed.</span></div>
+  <div class="row"><b>Result</b><span>A fixed yardstick. Later we re-checked all 130 prompts and every one was fair (the prompt alone is enough to know what output is wanted).</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">3</span><span class="title">Measure the untuned model (the baseline)</span><span class="chip good">worked</span></div>
+  <div class="row"><b>What</b><span>Ran the test on the untuned model. Also tried a better instruction prompt as a control.</span></div>
+  <div class="row"><b>Result</b><span><b>42 of 81 tasks (52%)</b> on the final test. A better prompt did not help overall (41/81). Failures were mostly pandas API mistakes and forgetting to assign the answer variable.</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">4</span><span class="title">Make training data</span><span class="chip mid">mixed</span></div>
+  <div class="row"><b>What</b><span>360 examples: public SQL data (Gretel, Apache 2.0) plus batches written by ChatGPT from our prompts, all run in a sandbox. Checked for overlap with the test.</span></div>
+  <div class="row"><b>Result</b><span>Data existed, but it hid problems we only found later (steps 6 and 8).</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">5</span><span class="title">First adapter: train on ChatGPT's answers</span><span class="chip bad">made it worse</span></div>
+  <div class="row"><b>What</b><span>One adapter trained on all three domains together, copying ChatGPT's answers word for word.</span></div>
+  <div class="row"><b>Result</b><span>Final test: <b>26 of 81 (32%)</b>, down from 52%. Shell fell from 14 to 4 of 25.</span></div>
+  <div class="row"><b>Learned</b><span>It was not a software fault (the adapter scored the same running without llama.cpp). The model had copied ChatGPT's terse one-line style, including made-up command options, without the skill behind it.</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">6</span><span class="title">Check the answers were right; remove the wrong ones</span><span class="chip mid">small help</span></div>
+  <div class="row"><b>What</b><span>An independent solver re-solved each prompt without seeing our answer. Data science: 120 of 134 matched. The public SQL set: about half were wrong or unclear and were removed.</span></div>
+  <div class="row"><b>Result</b><span>Dev score 18 to 20 of 49. Better, but still below the untuned 25. Wrong answers were not the main cause.</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">7</span><span class="title">Train on the model's own correct answers</span><span class="chip mid">stopped the damage</span></div>
+  <div class="row"><b>What</b><span>Let the untuned model write 8 attempts per prompt, run each against a test, and train only on the ones that passed. The goal is "the answer works", in the model's own style.</span></div>
+  <div class="row"><b>Result</b><span>Dev 24 of 49 (67 examples) and 23 (123 examples), level with untuned. The damage was gone, but no gain yet.</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">8</span><span class="title">Reinforcement learning (reward = test passes)</span><span class="chip bad">too slow here</span></div>
+  <div class="row"><b>What</b><span>Tried rewarding passing answers directly.</span></div>
+  <div class="row"><b>Result</b><span>First step took 3.6 minutes, the second about 12.5, and the GPU was nearly full. One pass would take hours, so we stopped. Not used.</span></div>
+</div>
+
+<div class="card">
+  <div class="head"><span class="num">9</span><span class="title">Check the training prompts were fair, and repair them</span><span class="chip good">biggest improvement</span></div>
+  <div class="row"><b>What</b><span>Found that many prompts did not give the model what it needed, for example "Texas" when the data stores "TX", or no header or separator named. Reviewers rewrote 99 of 306 prompts to add only the missing facts and dropped 6 contradictory ones.</span></div>
+  <div class="row"><b>Result</b><span>The untuned model's own pass rate on these prompts rose (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%). Retraining on its own passing answers gave <b>27 of 49</b> on dev, the first result above untuned (25). The gain is mostly data science (dev 4 to 8).</span></div>
+</div>
+
+<h2>Where we stand</h2>
+<table>
+  <tr><th>Question</th><th>Answer so far</th></tr>
+  <tr><td>Does tuning beat the untuned model?</td><td>Possibly, slightly, mainly in data science. Not proven.</td></tr>
+  <tr><td>Do separate adapters beat one combined adapter?</td><td>Not tested yet. We needed tuning to work first.</td></tr>
+  <tr><td>Has the final test been run on the new adapters?</td><td>No. It is held back for the end so we do not fool ourselves. Dev has been reused a lot.</td></tr>
+</table>
+
+<h2>Next step</h2>
+<div class="card">
+  <p><b>Help the model with the prompts it still cannot solve.</b> After repair, 60 training prompts have no correct attempt (32 data science, 21 shell, 7 SQL), so there is nothing to learn from them.</p>
+  <ol class="next">
+    <li>An agent writes a plain-language hint for each one, from our verified solution (for example "group by region, then take a 3-month rolling mean").</li>
+    <li>The model writes 8 attempts with the hint and we test each one.</li>
+    <li>We keep passing answers that are not copies, and train on the <em>original prompt with the hint removed</em>, so the answer is in the model's own words.</li>
+    <li>Retrain, then compare with the untuned model on dev and on the held-out prompts.</li>
+  </ol>
+  <p class="note">If that helps (or clearly does not), we freeze the method. Then: train the three separate adapters, build the router that picks one, and run the final test once for untuned, combined and routed.</p>
+</div>
+
+<p class="note">Full details: <code>results/PHASE_5.md</code> and <code>docs/TRAINING_FIX_PLAN.md</code> in the repo. Names of the adapters are in <code>docs/NAMING.md</code>.</p>
+
+</main>
+</body>
+</html>
