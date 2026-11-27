@@ -48,3 +48,12 @@ sh-027 (literal vs regex), sh-034 / 035 / 036 (file absence / gzip content / ext
 ## Next
 Task 003: run the baseline (base Qwen3.5-4B, Q4_K_M and Q8_0) on the frozen `test` split (use `dev` for any harness
 shakedown), record the per-domain table, failure breakdown and latency in `results/SCOREBOARD.md`.
+
+## Addendum 2026-11-27: prompt-sufficiency review of the frozen eval (read-only)
+After the same question exposed many underspecified prompts in the training data, all 130 frozen tasks were reviewed by three
+independent Sonnet reviewers: could a solver who reads ONLY the prompt (plus file names) reach the expected result, with
+nothing in the grader depending on an unstated fact? Result: 130 of 130 sufficient (python 50, sql 40, shell 40), 0 gaps,
+0 contradictions, 0 too-strict. The reviewers read the tasks, they did not re-run the references (the freeze process already
+did). Spot-checked by hand: sh-033 and sh-004 state the exact output format, ordering and tie-break; the sandbox sets
+LANG=C.UTF-8, consistent with the prompts' 'C byte order'. Eval v1 stays frozen and unchanged; baselines stand.
+Limits unchanged: small n (25 per domain, 81 test tasks), so only large differences are detectable.
