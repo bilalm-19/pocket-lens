@@ -128,6 +128,33 @@ attempts are matched.
 2. If A fails the gate, should we try D (gentler recipe) and B before C?
 3. OK to spend the GPU time (about an hour for steps 0-2) now?
 
+## 10. Results so far (2026-11-27)
+**Step 1, tests built.** Every checked training prompt that can have a test now has one, graded by the eval's own graders:
+120 shell, 120 SQL, and 72 of 120 data-science (the other 48 build their data inside the script, so they have no fixed
+answer). Every stored solution passes its own test.
+
+**Step 2, headroom check (passes its gate).** 40 prompts per domain, base model, 1 greedy + 8 sampled attempts each:
+
+| Domain | Greedy | One sampled attempt | Best of 8 | Never solved (of 40) |
+|---|---|---|---|---|
+| Data-science | 12% | 10% | 30% | 27 |
+| SQL | 62% | 57% | 78% | 9 |
+| Shell | 38% | 34% | 60% | 16 |
+
+**Step 3, mini run of option A.** 67 prompts had at least one passing attempt (31 SQL, 24 shell, 12 data-science). One
+passing attempt per prompt (random, not shortest), 27 steps, unchanged recipe, 90 seconds of training.
+
+| Measure | Base | Mixed v1 | Mixed v2 | Mini option A |
+|---|---|---|---|---|
+| Dev split overall (49 tasks) | 25 | 18 | 20 | 24 |
+| Dev: data-science / shell / sql | 4 / 9 / 11 | 5 / 4 / 8 | 5 / 6 / 8 | 6 / 8 / 9 |
+| Held-out training prompts (163): ds / sql / shell | 19% / 51% / 41% | - | - | 19% / 53% / 50% |
+
+Reading: training on answers that passed tests removed the damage. The earlier adapters lost 5 to 7 dev tasks against
+the base; this one is level with it (24 vs 25, well inside noise on 49 tasks). It has not yet shown a clear gain over
+the base. The shell gain on held-out prompts (41% to 50%, 6 prompts) is suggestive, not conclusive.
+This supports the style-imitation diagnosis (section 2) but does not yet prove the method improves on the base.
+
 ## 9. Not changed by this plan
 Frozen eval v1, the three-system comparison design (base, mixed, routed), the data pipeline, and the 120-per-domain
 checked pools. The question "do per-domain lenses beat one mixed adapter" is only meaningful once tuning beats the
