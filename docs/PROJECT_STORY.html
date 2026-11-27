@@ -35,6 +35,19 @@
   .base-line { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--ink); opacity:.55; }
   .note { color:var(--muted); font-size:14px; }
   .next li { margin:6px 0; }
+  svg.flow { width:100%; height:auto; display:block; margin:8px 0; }
+  svg.flow .nbox { fill:var(--card); stroke:var(--line); stroke-width:1.2; }
+  svg.flow .dash { stroke-dasharray:5 4; }
+  svg.flow .t { font:650 14.5px system-ui, sans-serif; fill:var(--ink); }
+  svg.flow .s { font:12.5px system-ui, sans-serif; fill:var(--muted); }
+  svg.flow .a { font:italic 12px system-ui, sans-serif; fill:var(--muted); }
+  svg.flow .line { stroke:var(--muted); stroke-width:1.4; fill:none; }
+  svg.flow .stripe-good { fill:var(--good); } svg.flow .stripe-bad { fill:var(--bad); }
+  svg.flow .stripe-mid { fill:var(--mid); } svg.flow .stripe-base { fill:var(--muted); } svg.flow .stripe-next { fill:var(--accent); }
+  svg.flow .nbox-bad { stroke:var(--bad); } svg.flow .nbox-next { stroke:var(--accent); }
+  ul.concerns { padding-left:20px; } ul.concerns li { margin:8px 0; }
+  .legend { font-size:13px; color:var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 12px; vertical-align:baseline; }
   .callout { border-left:4px solid var(--accent); padding:10px 14px; background:var(--card); border-radius:0 10px 10px 0; margin:14px 0; }
   @media (max-width: 640px) { .bar { grid-template-columns: 1fr; } .row { grid-template-columns: 1fr; } }
 </style>
@@ -47,6 +60,47 @@
 
 <div class="callout">
   <b>Short version.</b> Tests and baseline were built first. Our first attempt at tuning made the model <em>worse</em> (52% to 32% on the final test). We found out why: it was copying ChatGPT's style, and many training prompts were unfair. After fixing both, the newest adapter is slightly ahead of the untuned model on the dev set (27 vs 25 of 49). That is encouraging but small, so it is not proven yet.
+</div>
+
+<h2>How the work evolved</h2>
+<p class="note">Each box is a stage. The text between boxes says what we changed and why. Scores are passes out of the 49 dev tasks unless it says "test" (81 tasks, the final exam).</p>
+<div class="card">
+<svg class="flow" viewBox="0 0 600 760" role="img" aria-label="Evolution of the project from building the test to the latest adapter">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+
+  <rect class="nbox" x="20" y="10" width="420" height="62" rx="10"/><rect class="stripe-base" x="20" y="10" width="7" height="62" rx="3"/>
+  <text class="t" x="38" y="34">1. Build the test (130 tasks, frozen)</text><text class="s" x="38" y="56">audited, then re-checked later: all 130 prompts are fair</text>
+  <line class="line" x1="230" y1="72" x2="230" y2="118" marker-end="url(#ah)"/><text class="a" x="244" y="100">measure the untuned model first</text>
+
+  <rect class="nbox" x="20" y="122" width="420" height="62" rx="10"/><rect class="stripe-base" x="20" y="122" width="7" height="62" rx="3"/>
+  <text class="t" x="38" y="146">2. Untuned model (the baseline)</text><text class="s" x="38" y="168">test 42/81 (52%) · dev 25/49</text>
+  <line class="line" x1="230" y1="184" x2="230" y2="230" marker-end="url(#ah)"/><text class="a" x="244" y="212">train an adapter on ChatGPT's answers</text>
+
+  <rect class="nbox nbox-bad" x="20" y="234" width="420" height="62" rx="10"/><rect class="stripe-bad" x="20" y="234" width="7" height="62" rx="3"/>
+  <text class="t" x="38" y="258">3. Train on ChatGPT's answers</text><text class="s" x="38" y="280">test 26/81 (32%) · dev 18/49 · worse than untuned</text>
+  <line class="line" x1="230" y1="296" x2="230" y2="342" marker-end="url(#ah)"/>
+  <text class="a" x="244" y="318">checked: not a software fault; cause = copying style</text><text class="a" x="244" y="334">then remove wrong answers (independent check)</text>
+
+  <rect class="nbox nbox-bad" x="20" y="346" width="420" height="62" rx="10"/><rect class="stripe-bad" x="20" y="346" width="7" height="62" rx="3"/>
+  <text class="t" x="38" y="370">4. Same data, wrong answers removed</text><text class="s" x="38" y="392">dev 20/49 · still below untuned</text>
+  <line class="line" x1="230" y1="408" x2="230" y2="454" marker-end="url(#ah)"/><text class="a" x="244" y="436">stop copying: use its own passing answers</text>
+
+  <rect class="nbox" x="20" y="458" width="420" height="62" rx="10"/><rect class="stripe-mid" x="20" y="458" width="7" height="62" rx="3"/>
+  <text class="t" x="38" y="482">5. Train on its own passing answers</text><text class="s" x="38" y="504">dev 24 and 23/49 · damage gone, no gain yet</text>
+  <line class="line dash" x1="440" y1="489" x2="462" y2="489"/>
+  <rect class="nbox nbox-bad dash" x="462" y="458" width="128" height="62" rx="10"/>
+  <text class="t" x="474" y="482">RL attempt</text><text class="s" x="474" y="504">too slow: dead end</text>
+  <line class="line" x1="230" y1="520" x2="230" y2="566" marker-end="url(#ah)"/>
+  <text class="a" x="244" y="542">many prompts were unfair: repaired 99 of 306,</text><text class="a" x="244" y="558">re-sampled the model, retrained</text>
+
+  <rect class="nbox" x="20" y="570" width="420" height="62" rx="10"/><rect class="stripe-good" x="20" y="570" width="7" height="62" rx="3"/>
+  <text class="t" x="38" y="594">6. Own answers + repaired prompts</text><text class="s" x="38" y="616">dev 27/49 · first result above untuned (25)</text>
+  <line class="line dash" x1="230" y1="632" x2="230" y2="678" marker-end="url(#ah)"/><text class="a" x="244" y="660">hint the 60 prompts it still cannot solve</text>
+
+  <rect class="nbox nbox-next dash" x="20" y="682" width="420" height="62" rx="10"/><rect class="stripe-next" x="20" y="682" width="7" height="62" rx="3"/>
+  <text class="t" x="38" y="706">Next: hints, retrain, then freeze the method</text><text class="s" x="38" y="728">then 3 separate adapters, router, final test run</text>
+</svg>
+<p class="legend"><i style="background:var(--good)"></i>ahead of untuned<i style="background:var(--mid)"></i>level<i style="background:var(--bad)"></i>worse<i style="background:var(--accent)"></i>not done yet (dashed)</p>
 </div>
 
 <h2>The dev scores at a glance</h2>
@@ -125,6 +179,57 @@
   <div class="row"><b>Then</b><span>We had the untuned model write fresh attempts at the repaired prompts, kept the ones that passed, and retrained on those.</span></div>
   <div class="row"><b>Result</b><span>The untuned model's own pass rate on these prompts rose (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%). Retraining on its own passing answers gave <b>27 of 49</b> on dev, the first result above untuned (25). The gain is mostly data science (dev 4 to 8).</span></div>
 </div>
+
+<h2>The results</h2>
+
+<h3 style="font-size:16px;margin:18px 0 4px">Final test (81 tasks). Only the first adapter has been run on it.</h3>
+<table>
+  <tr><th></th><th class="n">Data science (25)</th><th class="n">SQL (25)</th><th class="n">Shell (25)</th><th class="n">General (6)</th><th class="n">Overall (81)</th></tr>
+  <tr><td>Untuned model</td><td class="n">9</td><td class="n">15</td><td class="n">14</td><td class="n">4</td><td class="n"><b>42 (52%)</b></td></tr>
+  <tr><td>Adapter 3 (ChatGPT's answers)</td><td class="n">7</td><td class="n">12</td><td class="n">4</td><td class="n">3</td><td class="n"><b>26 (32%)</b></td></tr>
+</table>
+<p class="note">Speed: untuned median 2.27 s per answer; the adapter's median was 1.66 s (it writes shorter answers). The 95% range on 42/81 is 41% to 62%.</p>
+
+<h3 style="font-size:16px;margin:18px 0 4px">Dev set (49 tasks): every system</h3>
+<table>
+  <tr><th></th><th class="n">Overall</th><th class="n">Data science (15)</th><th class="n">General (4)</th><th class="n">Shell (15)</th><th class="n">SQL (15)</th></tr>
+  <tr><td>Untuned</td><td class="n">25</td><td class="n">4</td><td class="n">1</td><td class="n">9</td><td class="n">11</td></tr>
+  <tr><td>3. ChatGPT's answers, raw</td><td class="n">18</td><td class="n">5</td><td class="n">1</td><td class="n">4</td><td class="n">8</td></tr>
+  <tr><td>4. ChatGPT's answers, cleaned</td><td class="n">20</td><td class="n">5</td><td class="n">1</td><td class="n">6</td><td class="n">8</td></tr>
+  <tr><td>5a. Own passing answers (67)</td><td class="n">24</td><td class="n">6</td><td class="n">1</td><td class="n">8</td><td class="n">9</td></tr>
+  <tr><td>5b. Own passing answers (123)</td><td class="n">23</td><td class="n">6</td><td class="n">1</td><td class="n">7</td><td class="n">9</td></tr>
+  <tr><td><b>6. Own answers, repaired prompts (166)</b></td><td class="n"><b>27</b></td><td class="n"><b>8</b></td><td class="n">2</td><td class="n">7</td><td class="n">10</td></tr>
+</table>
+
+<h3 style="font-size:16px;margin:18px 0 4px">Held-out practice prompts (never trained on)</h3>
+<table>
+  <tr><th></th><th class="n">Data science (18)</th><th class="n">SQL (29)</th><th class="n">Shell (29)</th></tr>
+  <tr><td>Untuned</td><td class="n">1</td><td class="n">24</td><td class="n">16</td></tr>
+  <tr><td>6. Own answers, repaired prompts</td><td class="n"><b>6</b></td><td class="n">24</td><td class="n">15</td></tr>
+</table>
+
+<h3 style="font-size:16px;margin:18px 0 4px">What the checks found</h3>
+<ul class="concerns">
+  <li><b>Not the software:</b> the first adapter scored 16/49 on dev run directly in PyTorch, against 18/49 through llama.cpp.</li>
+  <li><b>Wrong answers in the data:</b> an independent solver agreed with 120 of 134 data-science answers, but flagged about half of the public SQL answers (97 of 207), which were removed.</li>
+  <li><b>Unfair prompts:</b> 99 of 306 training prompts were missing facts (repaired) and 6 contradicted their own answer (dropped). Fixing them lifted the untuned model's own pass rate on these prompts (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%).</li>
+  <li><b>The test is fair:</b> all 130 frozen test prompts passed the same fairness check, and the repaired training prompts do not overlap the test (0 of 306).</li>
+  <li><b>Hint trial (30 prompts):</b> plain-language hints solved many unsolved prompts without copying (data science 5 of 10, shell 8 of 10); hints that contained code were mostly copied.</li>
+</ul>
+
+<h2>Concerns</h2>
+<p class="note">Things that could make the results less solid than they look.</p>
+<ul class="concerns">
+  <li><b>The sets are small.</b> The test has 25 tasks per area (81 in all) and dev has 49, so a real gain of a few points cannot be told from luck. The held-out sets are 18 to 29 prompts.</li>
+  <li><b>The latest gain is only 2 tasks on dev</b> (27 vs 25), mostly data science. SQL and shell are flat. It could be noise.</li>
+  <li><b>Dev has been used a lot to pick the next experiment,</b> so it is no longer a clean check and likely flatters the newer adapters. The final test has not been touched for them.</li>
+  <li><b>Only the worst adapter has a test result.</b> The newer ones have not been run on the final test yet.</li>
+  <li><b>Data science is still weak.</b> 32 of 54 data-science training prompts are never solved, and only 21 data-science examples went into the latest adapter. 48 of the original 120 data-science prompts had no fixed answer to test against and are not used.</li>
+  <li><b>Own-answer training only sharpens what the model can already sometimes do.</b> It cannot teach brand-new things. The hint step is meant to cover that, and it is untried at scale and could copy.</li>
+  <li><b>Much of the checking was done by AI reviewers.</b> They found real problems, but they were not human-verified. I spot-checked about a dozen of their changes. The eval review came back 130 of 130 fair, which is cleaner than I would expect, and the reviewers read the references rather than running them.</li>
+  <li><b>Training prompts are now more explicit than real users are.</b> Real requests are vaguer ("avg salary per dept"), so gains on repaired prompts may not carry over fully.</li>
+  <li><b>The main question is untested.</b> We do not yet know whether separate adapters beat one combined adapter, or what the router and the switching delay cost. My guess is that they will tie at this size, but that is a guess.</li>
+</ul>
 
 <h2>Where we stand</h2>
 <table>
