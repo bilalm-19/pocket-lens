@@ -97,13 +97,14 @@
   <a class="stage good" data-go="s8" href="#s8"><span class="n">8</span><b>Repair unfair prompts</b><em>dev 27/49 · first above untuned</em></a><span class="arr">&rarr;</span>
   <a class="stage mid" data-go="s9" href="#s9"><span class="n">9</span><b>Hinted round</b><em>dev 25/49 · no gain · shell worse</em></a><span class="arr">&rarr;</span>
   <a class="stage mid" data-go="s10" href="#s10"><span class="n">10</span><b>Three separate adapters (first look)</b><em>dev 23/49 · no better than combined</em></a><span class="arr">&rarr;</span>
+  <a class="stage" data-go="s11" href="#s11"><span class="n">11</span><b>Research: where do separate adapters win?</b><em>best fit: a private database schema</em></a><span class="arr">&rarr;</span>
   <a class="stage next" data-go="next" href="#next"><span class="n">next</span><b>Freeze, 3 adapters, router, final test</b><em>not started</em></a>
 </div>
 <p class="legend"><i style="background:var(--good)"></i>ahead of untuned<i style="background:var(--mid)"></i>level<i style="background:var(--bad)"></i>worse<i style="background:var(--accent)"></i>in progress / not started</p>
 
 <div class="strip" id="strip">
   <span class="lab">Jump to:</span>
-  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a><a class="chip-nav" data-go="s10" href="#s10">10</a>
+  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a><a class="chip-nav" data-go="s10" href="#s10">10</a><a class="chip-nav" data-go="s11" href="#s11">11</a>
   <a class="chip-nav" data-go="read" href="#read">How to read numbers</a><a class="chip-nav" data-go="results" href="#results">Results</a><a class="chip-nav" data-go="concerns" href="#concerns">Concerns</a><a class="chip-nav" data-go="next" href="#next">Next</a>
   <span class="tools"><button id="openall">Open all</button><button id="closeall">Close all</button></span>
 </div>
@@ -275,6 +276,21 @@
   </div>
 </details>
 
+<details class="sec" id="s11">
+  <summary><span class="sn">11</span><span class="st">Research: where would separate adapters actually win?</span><span class="sstat">a research agent read the literature</span><span class="tag base">findings</span></summary>
+  <div class="body">
+    <div class="row"><b>Why</b><span>Our own test found no benefit for separate adapters, so we asked an agent to find where they are known to help. Full report: <code>docs/RESEARCH_ADAPTERS.md</code>. Most sources were read as abstracts; I confirmed three key numbers on arXiv myself.</span></div>
+    <ul class="tight">
+      <li><b>Our result is not surprising.</b> No study directly compares one combined adapter with separate ones on a few similar tasks and small data. Our setting (3 related code tasks, about 120 examples each, strong base model) is close to the worst case for separate adapters.</li>
+      <li><b>When separate adapters win:</b> when tasks truly conflict, when there are many tasks, or when each task has lots of data. Example: one study saw accuracy fall from 88.2% to 2.0% when a single adapter went from 5 to 15 tasks (a vision benchmark, so it may not apply to us).</li>
+      <li><b>Real products use them for practical reasons,</b> not measured accuracy: swapping, updating one skill alone, keeping customers' data separate, and memory. Apple's own guidance says to try prompting first.</li>
+      <li><b>Adapter or retrieval?</b> Retrieval beats fine-tuning for new facts. Fine-tuning wins on style, conventions and specialised interfaces. One paper trained a model on a single database's schema and reached 98.4% correct SQL against 95.6% for a larger model given the schema in the prompt, using under 100 prompt tokens instead of 17,000. (It used far more training data than we have.)</li>
+      <li><b>Best fit for us:</b> one adapter per private database schema (graded by running the SQL), then per-company convention adapters. Test it against a retrieval baseline and a combined-adapter baseline, and vary the number of databases.</li>
+      <li><b>Not found anywhere:</b> a test that trains many per-schema adapters and compares them with one combined adapter. That is a gap this project could fill.</li>
+    </ul>
+  </div>
+</details>
+
 <details class="sec" id="results">
   <summary><span class="st">All the results</span><span class="sstat">final test, dev, held-out, and what the checks found</span></summary>
   <div class="body">
@@ -357,6 +373,7 @@
   <summary><span class="st">Next steps</span><span class="sstat">freeze the method, then the real comparison</span></summary>
   <div class="body">
     <ol class="tight">
+      <li><b>Choose the next track</b> (stage 11): per-database adapters with a retrieval baseline and a combined-adapter baseline, or finish the router and final test on the current setup first.</li>
       <li><b>Hinted round: done.</b> It did not help overall (dev 25 of 49, level with untuned, and shell got worse), so we do not use hints.</li>
       <li><b>Freeze the training method:</b> the model's own passing answers on the repaired prompts, no hints (stage 8). Every system uses the same recipe.</li>
       <li><b>Three separate adapters: first look done</b> (stage 10). No evidence they beat the combined one, even with perfect routing.</li>
