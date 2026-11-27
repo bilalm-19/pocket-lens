@@ -82,7 +82,7 @@
 <p class="sub">One small local model (Qwen3.5-4B) plus small add-on "adapters" for data science, SQL and shell. The question: do separate adapters beat one adapter trained on everything? Updated 27 Nov 2026.</p>
 
 <div class="callout">
-  <b>Short version.</b> We built a fixed test first. Our first attempt at tuning made the model <em>worse</em> (52% to 32% on the final test). We found why: it copied ChatGPT's style, and many training prompts were unfair. After fixing both, the newest adapter is slightly ahead of the untuned model on the practice set (27 vs 25 of 49). Encouraging but small, so not proven. A hinted-training round then did not help, so the plan is to freeze the simpler method next.
+  <b>Short version.</b> We built a fixed test first. Our first attempt at tuning made the model <em>worse</em> (52% to 32% on the final test). We found why: it copied ChatGPT's style, and many training prompts were unfair. After fixing both, the newest adapter is slightly ahead of the untuned model on the practice set (27 vs 25 of 49). Encouraging but small, so not proven. A hinted-training round then did not help, so we froze the simpler method. A router, an adapter gateway and a web app are now built; the sealed final test has still not been run.
 </div>
 
 <h2>The map: click a stage to jump to it</h2>
@@ -99,13 +99,14 @@
   <a class="stage mid" data-go="s10" href="#s10"><span class="n">10</span><b>Three separate adapters (first look)</b><em>dev 23/49 · no better than combined</em></a><span class="arr">&rarr;</span>
   <a class="stage" data-go="s11" href="#s11"><span class="n">11</span><b>Research: where do separate adapters win?</b><em>far-apart tasks, lots of data</em></a><span class="arr">&rarr;</span>
   <a class="stage" data-go="s12" href="#s12"><span class="n">12</span><b>New plan: notes vs coding</b><em>public data found · designing the eval</em></a><span class="arr">&rarr;</span>
-  <a class="stage next" data-go="next" href="#next"><span class="n">next</span><b>Freeze, 3 adapters, router, final test</b><em>not started</em></a>
+  <a class="stage" data-go="s13" href="#s13"><span class="n">13</span><b>Router, gateway and web UI</b><em>built · router 114/120 · about 2 ms</em></a><span class="arr">&rarr;</span>
+  <a class="stage next" data-go="next" href="#next"><span class="n">next</span><b>Run the sealed final test once</b><em>untuned vs combined vs routed · not started</em></a>
 </div>
 <p class="legend"><i style="background:var(--good)"></i>ahead of untuned<i style="background:var(--mid)"></i>level<i style="background:var(--bad)"></i>worse<i style="background:var(--accent)"></i>in progress / not started</p>
 
 <div class="strip" id="strip">
   <span class="lab">Jump to:</span>
-  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a><a class="chip-nav" data-go="s10" href="#s10">10</a><a class="chip-nav" data-go="s11" href="#s11">11</a><a class="chip-nav" data-go="s12" href="#s12">12</a>
+  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a><a class="chip-nav" data-go="s10" href="#s10">10</a><a class="chip-nav" data-go="s11" href="#s11">11</a><a class="chip-nav" data-go="s12" href="#s12">12</a><a class="chip-nav" data-go="s13" href="#s13">13</a>
   <a class="chip-nav" data-go="read" href="#read">How to read numbers</a><a class="chip-nav" data-go="results" href="#results">Results</a><a class="chip-nav" data-go="concerns" href="#concerns">Concerns</a><a class="chip-nav" data-go="next" href="#next">Next</a>
   <span class="tools"><button id="openall">Open all</button><button id="closeall">Close all</button></span>
 </div>
@@ -115,7 +116,7 @@
   <div class="body">
     <div class="row"><b>Is the untuned model still the best?</b><span><b>On the sealed final test, yes, but only the worst adapter has been tested there</b> (26 vs 42 of 81). The four later adapters have not been run on it. On the practice set the newest adapter is 2 tasks ahead (27 vs 25 of 49), which could be luck.</span></div>
     <div class="row"><b>Does tuning help?</b><span>Not proven. We stopped it making things worse and may have a small gain in data science. More evidence is needed.</span></div>
-    <div class="row"><b>Do separate adapters beat one combined adapter?</b><span>A first look says no: with perfect routing, on the practice set only, three separate adapters scored 23 of 49 against 27 for the combined adapter (stage 10). The real test, with a router and the sealed final exam, comes next. See <a href="#once" data-go="once">why the final test is run once</a>.</span></div>
+    <div class="row"><b>Do separate adapters beat one combined adapter?</b><span>A first look says no: with perfect routing, on the practice set only, three separate adapters scored 23 of 49 against 27 for the combined adapter (stage 10). The router is now built (stage 13); the real test, with that router on the sealed final exam, comes next. See <a href="#once" data-go="once">why the final test is run once</a>.</span></div>
   </div>
 </details>
 
@@ -314,6 +315,18 @@
   </div>
 </details>
 
+<details class="sec" id="s13">
+  <summary><span class="sn">13</span><span class="st">Router, gateway and web UI</span><span class="sstat">built and working; the sealed-test run is still to do</span><span class="tag good">built</span></summary>
+  <div class="body">
+    <div class="row"><b>What</b><span>A router that reads each message and picks an adapter (word statistics plus logistic regression, not an AI model), a gateway that turns exactly one adapter on per request, and a browser app. Which adapters exist and what the router looks for are set in two small config files, so adding, swapping or removing an adapter is a one-line edit (<code>docs/SERVING.md</code>).</span></div>
+    <div class="row"><b>Router</b><span>Right on <b>114 of 120</b> eval prompts (95%), in about <b>2 ms</b>. The errors: four SQL prompts read as data science, one shell read as data science, one shell read as SQL. This was a read-only look at the eval prompts, not a scored run of the model.</span></div>
+    <div class="row"><b>Switching</b><span>Per-request switching works on the GPU: the same prompt gives different answers with different adapters, and "auto" matched the adapter we picked by hand. After a switch the new adapter re-reads the whole chat, because a stored cache is only valid for the adapter that made it. With a 2,600-word chat that cost about <b>0.13 s</b> (one rough measurement).</span></div>
+    <div class="row"><b>The app</b><span>Chats are saved on this machine and can be renamed or deleted. Starred prompts and answers are kept per chat with a name, colour and category. A meter shows how much of the 8,192-token context window is used. Light and dark themes. Screenshots are in the README.</span></div>
+    <div class="row"><b>Tests</b><span>14 automated tests for the serving layer pass (config checks, routing, adapter switching against a stand-in model server, saving chats and starred items).</span></div>
+    <div class="row"><b>Not done</b><span>The routed run on the sealed final test; deciding what the router does when unsure (plain model or the combined adapter); the shorter-history ("summary") and own-turns-only memory modes; a desktop shortcut and editor integration.</span></div>
+  </div>
+</details>
+
 <details class="sec" id="results">
   <summary><span class="st">All the results</span><span class="sstat">final test, dev, held-out, and what the checks found</span></summary>
   <div class="body">
@@ -387,22 +400,23 @@
       <li><b>Own-answer training only sharpens what the model can already sometimes do.</b> It cannot teach brand-new things. The hint step was meant to cover that: it solved many unsolved prompts without copying, but did not improve the adapter overall (stage 9).</li>
       <li><b>Much of the checking was done by AI reviewers.</b> They found real problems but were not human-verified. About a dozen of their changes were spot-checked. The test review came back 130 of 130 fair, cleaner than expected, and the reviewers read the references rather than running them.</li>
       <li><b>Training prompts are now more explicit than real users are.</b> Real requests are vaguer ("avg salary per dept"), so gains on repaired prompts may not carry over fully.</li>
-      <li><b>The main question is only half-tested.</b> With perfect routing on the practice set, separate adapters did not beat the combined one. We still do not know what a real router's mistakes and the switching delay cost, or how it looks on the sealed final test. The data-science adapter had only 21 examples.</li>
+      <li><b>The main question is only half-tested.</b> With perfect routing on the practice set, separate adapters did not beat the combined one. The router now exists (95% right on the eval prompts, about 2 ms, and +0.13 s to switch), but we have not yet measured what its mistakes cost in answer quality, or how it looks on the sealed final test. The data-science adapter had only 21 examples.</li>
     </ul>
   </div>
 </details>
 
 <details class="sec" id="next" open>
-  <summary><span class="st">Next steps</span><span class="sstat">freeze the method, then the real comparison</span></summary>
+  <summary><span class="st">Next steps</span><span class="sstat">run the sealed test once, then pick the next study</span></summary>
   <div class="body">
     <ol class="tight">
-      <li><b>Choose the next track</b> (stage 11): per-database adapters with a retrieval baseline and a combined-adapter baseline, or finish the router and final test on the current setup first.</li>
       <li><b>Hinted round: done.</b> It did not help overall (dev 25 of 49, level with untuned, and shell got worse), so we do not use hints.</li>
-      <li><b>Freeze the training method:</b> the model's own passing answers on the repaired prompts, no hints (stage 8). Every system uses the same recipe.</li>
+      <li><b>Freeze the training method: done.</b> The model's own passing answers on the repaired prompts, no hints (stage 8). Every system uses the same recipe.</li>
       <li><b>Three separate adapters: first look done</b> (stage 10). No evidence they beat the combined one, even with perfect routing.</li>
-      <li><b>Router: built and working.</b> It picks the adapter in about 2 ms and was right on 114 of 120 practice prompts (95%; read-only look, not a scored run). Switching adapters per request works on the GPU; re-reading a 2,600-word history after a switch cost about 0.13 s (one rough measurement). Adapters and routes are set in two small config files (<code>docs/SERVING.md</code>), so they are easy to add or change.</li>
-      <li><b>Run the final test once</b> for untuned, combined and routed, and report quality and speed honestly, even if routed does not win.</li>
-      <li><b>App: first version works</b> (browser page at localhost:8080: prompt box, adapter picker, shows the chosen adapter, confidence and timing). Still to do: desktop shortcut and editor integration.</li>
+      <li><b>Router, gateway and web app: built</b> (stage 13).</li>
+      <li><b>Decide what the router does when unsure</b> (plain model or the combined adapter), using dev, not the eval prompts.</li>
+      <li><b>Run the sealed final test once</b> for untuned, combined and routed, and report quality and speed honestly, even if routed does not win. <b>Not started.</b></li>
+      <li><b>Choose the next study</b> (stages 11 and 12). The leading idea is a "contexts" study: invented work, personal and client contexts whose conventions conflict (note templates, test style, naming), at 2, 4 and 8 contexts. It compares separate adapters, one combined adapter (with and without a context tag, and one with matched capacity), a prompt-only baseline and retrieval, scored by code. It stops early if no gap opens by 8 contexts. Proposed, not decided.</li>
+      <li><b>Finish the app:</b> desktop shortcut and editor integration.</li>
     </ol>
     <p class="note">Details: <code>results/PHASE_5.md</code>, <code>docs/TRAINING_FIX_PLAN.md</code>, adapter names in <code>docs/NAMING.md</code>.</p>
   </div>
