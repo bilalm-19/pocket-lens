@@ -155,6 +155,25 @@ the base; this one is level with it (24 vs 25, well inside noise on 49 tasks). I
 the base. The shell gain on held-out prompts (41% to 50%, 6 prompts) is suggestive, not conclusive.
 This supports the style-imitation diagnosis (section 2) but does not yet prove the method improves on the base.
 
+### Full-size run: Mixed, own passing answers (full)
+Sampled 215 more/other training prompts (67 data-science, 80 SQL, 80 shell, 8 attempts each). 123 prompts had a passing
+attempt (56 SQL, 48 shell, 19 data-science); one passing answer per prompt, 48 steps, unchanged recipe, 142 s training.
+Held-out = testable prompts the adapter never trained on (85 prompts: 40 SQL, 40 shell, 5 data-science), scored greedily
+with the same tests; the base is scored on the same prompts.
+
+| Measure | Base | Mixed, own passing answers (mini, 67) | Mixed, own passing answers (full, 123) |
+|---|---|---|---|
+| Dev split overall (49 tasks) | 25 | 24 | 23 |
+| Dev: data-science / shell / SQL | 4 / 9 / 11 | 6 / 8 / 9 | 6 / 7 / 9 |
+| Held-out SQL (40 prompts) | 62% | - | 68% |
+| Held-out shell (40 prompts) | 45% | - | 53% |
+| Held-out data-science (5 prompts) | 20% | - | 20% |
+
+Reading: the adapter does no harm and shows a small gain on held-out SQL and shell (about 3 prompts each), but it is not
+ahead on dev (23 vs 25). All of these differences are within noise at this sample size, so no gain is established. More
+own-passing data (67 to 123 examples) did not move the dev score. Ceiling of this method: it can only sharpen what the
+base already solves some of the time, and for data-science that is little (20 of 27 prompts never solved).
+
 ## 9. Not changed by this plan
 Frozen eval v1, the three-system comparison design (base, mixed, routed), the data pipeline, and the 120-per-domain
 checked pools. The question "do per-domain lenses beat one mixed adapter" is only meaningful once tuning beats the
