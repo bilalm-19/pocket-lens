@@ -177,7 +177,7 @@
     <tr><td>Data science</td><td>"rank products by revenue within each category highest first using sales.csv ... into ranked_sales"</td><td>"The result is the full table with original columns and original row order plus the rank column; tied revenues share the same rank and the next rank follows without gaps."</td></tr>
   </table>
   <div class="row"><b>Then</b><span>We had the untuned model write fresh attempts at the repaired prompts, kept the ones that passed, and retrained on those.</span></div>
-  <div class="row"><b>Result</b><span>The untuned model's own pass rate on these prompts rose (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%). Retraining on its own passing answers gave <b>27 of 49</b> on dev, the first result above untuned (25). The gain is mostly data science (dev 4 to 8).</span></div>
+  <div class="row"><b>Result</b><span>Two separate things. (1) <b>The prompts got fairer:</b> the same untuned model now passes more of them (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%). The model did not change, only the wording, so this shows the data improved, not the model. (These are training prompts, not the test, and the before and after sets differ slightly.) (2) <b>The adapter got better:</b> retraining on its own passing answers gave <b>27 of 49</b> on the frozen dev tasks it has never seen, the first result above untuned (25). The gain is mostly data science (dev 4 to 8).</span></div>
 </div>
 
 <h2>The results</h2>

@@ -28,13 +28,19 @@ ap.add_argument("--endpoint", default="http://localhost:8099/v1")
 ap.add_argument("--k", type=int, default=8)
 ap.add_argument("--temp", type=float, default=0.8)
 ap.add_argument("--workers", type=int, default=4)
+ap.add_argument("--tests", default="data/train_tests/tests.jsonl")
+ap.add_argument("--ids", default="data/hints/pilot_ids.json", help="JSON list of prompt ids, or a hints JSON object")
+ap.add_argument("--hints", default="data/hints/pilot_hints.json")
+ap.add_argument("--variants", nargs="*", default=["approach", "code"])
 a = ap.parse_args()
 
 RUNNER = {"data-science": "python", "sql": "sql", "shell": "shell"}
 LANG = {"python": "python", "sql": "sql", "shell": "bash"}
-tests = {t["id"]: t for t in map(json.loads, open("data/train_tests/tests.jsonl"))}
-ids = json.load(open("data/hints/pilot_ids.json"))
-hints = json.load(open("data/hints/pilot_hints.json"))
+tests = {t["id"]: t for t in map(json.loads, open(a.tests))}
+hints = json.load(open(a.hints))
+ids = json.load(open(a.ids))
+if isinstance(ids, dict):
+    ids = list(ids)
 
 
 def task_of(t):
@@ -68,7 +74,7 @@ def attempt(i, variant, idx):
             "similarity": round(sim, 3), "len": len(code), "stored_len": len(stored), "response": text}
 
 
-jobs = [(i, v, k) for i in ids for v in ("approach", "code") for k in range(a.k)]
+jobs = [(i, v, k) for i in ids for v in a.variants for k in range(a.k)]
 print(len(jobs), "requests", flush=True)
 rows = []
 with open(a.out, "w") as f, cf.ThreadPoolExecutor(a.workers) as ex:
@@ -82,7 +88,7 @@ with open(a.out, "w") as f, cf.ThreadPoolExecutor(a.workers) as ex:
 
 print("\nHINTED SAMPLING (30 never-solved prompts, 8 attempts each)")
 print(f"{'variant':9} {'domain':13} {'prompts solved':>14} {'pass rate':>10} {'near-copy passes':>17} {'median len vs stored':>21}")
-for v in ("approach", "code"):
+for v in a.variants:
     for d in RUNNER:
         by = collections.defaultdict(list)
         for r in rows:
