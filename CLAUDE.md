@@ -37,8 +37,10 @@ say so and keep the simpler system. Every claim needs a number from `results/`. 
 - Weights, GGUFs, adapters, personal code data, and `.local/` never go in git.
 - Work happens in WSL2 (`~/pocket-lens`), not on `/mnt/c`.
 - After each phase write `results/PHASE_N.md` (what, numbers, decisions, next step).
+- **Keep `docs/PROJECT_STORY.html` current** (the owner's plain-language page). After every scored run, change in method, or new finding, update it: add the step, update the evolution diagram, results tables and concerns, and the next step. Plain words, short, numbers from `results/`, concerns stated honestly. Then copy it to `C:\Users\bilal\Documents\Academia\pocket-lens\PROJECT_STORY.html` and commit.
+- Names: `docs/NAMING.md` ("Mixed" = one adapter for all domains; the suffix says where its training answers came from). Use those names in docs.
 
 ## Where things live
-`tasks/` task specs and index · `.local/LOG.md` private log + `[DECISION]` entries · `docs/PLAN.md` phases · `docs/AGENTS.md` when/how to use agents (default: don't; ask first) ·
+`tasks/` task specs and index · `docs/PROJECT_STORY.html` plain-language story, results, concerns · `.local/LOG.md` private log + `[DECISION]` entries · `docs/PLAN.md` phases · `docs/AGENTS.md` when/how to use agents (default: don't; ask first) ·
 `evals/` harness · `lenses/<name>/` adapters (`mixed/` is the control) · `router/` · `serve/` · `configs/` ·
 `results/` committed run logs and scoreboard · `src/pocket_lens/` importable package (underscore only for imports).
