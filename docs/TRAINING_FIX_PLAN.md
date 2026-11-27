@@ -24,6 +24,38 @@ Checks done so far (dev split, 49 tasks, used for diagnosis only):
   `find ... -maxdepth 10 -printf '%P\n' | LC_ALL=C sort` or `sed -n -E -i ... > file`. Its answers are ~40% shorter than
   the base's, which writes longer, plainer scripts that work.
 
+### Plain-language notes on the checks above
+
+**GGUF conversion.** Training produces the adapter in PyTorch's file format. llama.cpp, the fast server used to run the
+model, reads a different format called GGUF. Converting means translating the adapter's weights into that format so
+llama.cpp can apply them on top of the base model. The risk is a mistranslation, so the adapter behaves differently from
+how it was trained. To rule that out, the adapter was run directly in PyTorch with no GGUF involved. It scored about the
+same (16/49 vs 18/49 through llama.cpp), so the conversion was not the cause.
+
+**"Not mainly bad answers", explained.** The first suspicion was that the model got worse because it was trained on wrong
+answers. The evidence argues against that:
+- Shell took the biggest hit (14 to 4 on test), but every shell training answer had been run and had to match its
+  expected output. They were correct.
+- Data-science: an independent solver re-solved all 134 prompts without seeing the stored answer and agreed on 120.
+- SQL (the Gretel part): about half the answers were wrong, but SQL dropped the least (15 to 12).
+So wrong answers cannot explain the drop. They may have added some damage, since cleaning helped slightly, but that gain
+on dev was 2 tasks (18 to 20), which is within noise.
+
+**What "cleaned data" means.** The same training set after removing the examples the independent solver flagged as wrong,
+ambiguous or unanswerable: 14 data-science examples and 97 of 207 checked Gretel SQL examples (110 kept). The pools were
+then rebalanced to 120 examples per domain (108 train + 12 validation each; 324 train + 36 validation for the mixed
+set). Mixed v2 is the v1 recipe re-run on that cleaned set.
+
+**What "terse" means, and what the adapter does.** Terse means very short and compressed. The adapter writes compact
+one-liners packed with options, instead of the plain step-by-step scripts the base writes; its answers are about 40%
+shorter (median 222 vs 368 characters on dev). Those one-liners are often wrong. Example, from the dev task "replace the
+host value in config.ini and write the result to a new file":
+- Adapter: `sed -n -E -i -e 's#^host=...#' config.ini > config.new.ini`. It stacks flags that do not combine sensibly:
+  `-i` edits the file in place, while the `>` redirect expects output on stdout.
+- Base: a longer script that checks the file exists, reads it line by line and writes the result. Wordier, but it works.
+The adapter imitates the dense style of ChatGPT's answers without being able to back it up, which is the style problem
+the rest of this plan addresses.
+
 ## 2. Diagnosis (a hypothesis, not yet proven)
 The eval grades only the result (it runs the code and compares output). The training does not. Supervised training scores
 the model on how likely it found each word of ChatGPT's reference answer. That mixes two things: the substance (correct
