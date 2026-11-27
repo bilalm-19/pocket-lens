@@ -1,0 +1,102 @@
+# Plan: fixing the training (draft for review, nothing here has been run yet)
+
+Date: 2026-11-27. Status: proposal. Written for the project owner to read and approve before any work starts.
+
+## 1. The problem, with evidence
+The first mixed adapter made the model worse. On the frozen test split (81 tasks, same settings as the baseline):
+
+| | base (untuned) | mixed v1 |
+|---|---|---|
+| data-science | 9/25 | 7/25 |
+| sql | 15/25 | 12/25 |
+| shell | 14/25 | 4/25 |
+| regression | 4/6 | 3/6 |
+| overall | 42/81 (52%) | 26/81 (32%) |
+
+Checks done so far (dev split, 49 tasks, used for diagnosis only):
+- **Not the GGUF conversion.** The adapter scored 16/49 when run directly in PyTorch, 18/49 through llama.cpp, base 25/49.
+- **Not mainly bad answers.** The shell training answers were checked against expected output, yet shell fell the most.
+  An independent solver found 120 of 134 data-science answers correct. It flagged 97 of 207 Gretel SQL answers, so those
+  were removed.
+- **Cleaned data helped only a little.** Mixed v2 (cleaned data, same recipe): 20/49 on dev, vs v1 18/49 and base 25/49.
+  Per domain on dev: data-science 5 (base 4), shell 6 (base 9), sql 8 (base 11).
+- **What the adapter does.** It writes terse, expert-looking one-liners with invented flag combinations, e.g.
+  `find ... -maxdepth 10 -printf '%P\n' | LC_ALL=C sort` or `sed -n -E -i ... > file`. Its answers are ~40% shorter than
+  the base's, which writes longer, plainer scripts that work.
+
+## 2. Diagnosis (a hypothesis, not yet proven)
+The eval grades only the result (it runs the code and compares output). The training does not. Supervised training scores
+the model on how likely it found each word of ChatGPT's reference answer. That mixes two things: the substance (correct
+logic) and surface habits (terse idioms, particular flags). A 4B model trained on ~120 examples per domain can copy the
+habits without the skill, so it produces confident but wrong commands.
+
+How we would know the hypothesis is right: if training on answers that were verified by tests, in the model's own style,
+stops the drop, the style-imitation explanation gains support. If it does not, we look elsewhere (data amount, recipe).
+
+## 3. The principle we want
+Reward correctness, not wording. Any answer that passes the test should count equally.
+
+## 4. Options
+| | Method | What the model learns from | Needs | Rough cost per full run |
+|---|---|---|---|---|
+| A | Train on its own passing answers (rejection sampling) | Its own attempts that passed the test | A test per training prompt | ~30 min |
+| B | Preference training (DPO) | Passing vs failing attempts for the same prompt | Same as A | ~45-60 min |
+| C | Reinforcement learning on pass/fail (GRPO) | A reward of 1 for any passing answer; no reference text | Same as A | ~1-3 h, memory tight on 8 GB, untested here |
+| D | Gentler imitation (lower learning rate, fewer passes) | ChatGPT's text, less strongly | Nothing new | ~10 min |
+
+Honest note: A and B still score text; they approximate "reward correctness" by choosing which text to learn from. Only
+C rewards the result directly. Estimates above are guesses, not measurements.
+
+Cost for the lenses: the three lens runs together cost about the same as the one mixed run, since the total examples and
+attempts are matched.
+
+## 5. Proposed order (with decision gates)
+### Step 0: build tests for the training prompts
+- shell and the ChatGPT SQL already have expected output / expected rows.
+- data-science and Gretel SQL: run each stored solution once and keep its result as the expected answer. Only use the
+  examples the independent solver agreed with.
+- Output: a training-prompt set where every prompt can be graded by the same graders as the eval.
+
+### Step 1: headroom check, no training (10-15 min)
+- For ~40 training prompts per domain, the base writes 8 attempts at a higher temperature. Grade all.
+- Compare "passes on one attempt" with "at least one of 8 passes".
+- **Gate:** if the two are close, there is little to learn from and option A will not help; stop and rethink. If the
+  best-of-8 is clearly higher, go on.
+
+### Step 2: mini run of option A (~30 min)
+- Keep one passing answer per prompt, train an adapter with the unchanged recipe on ~120 prompts.
+- Judge on the held-out validation prompts (12 per domain, have tests, not used for training) and on the dev split.
+- Compare against base and mixed v2.
+- **Gate:** only a clear gain counts. Dev has 49 tasks, so a difference of a couple of tasks is noise. If it clearly beats
+  v2 and approaches or beats the base, scale up to all prompts. If not, try D, then B.
+
+### Step 3 (only if A helps and we want more): pilot option C
+- A few steps first, to measure real step time and memory. Full run only if it fits and dev improves.
+
+### Step 4: freeze and apply to everything
+- The winning method and settings are frozen, then used unchanged for the mixed adapter and the three lenses (same data,
+  same compute), so the comparison stays fair.
+- Run the frozen test split once per system for the reported numbers. Nothing is tuned on test.
+
+## 6. Rules we keep
+- Choose the method on dev and validation only. The test split is used for final numbers, not for choosing.
+- Same recipe and data budget for mixed and per-domain lenses.
+- Report negative results as they are. If tuning never beats the base, that is the finding.
+
+## 7. Risks and limits
+- Option A/B only sharpen what the model can already do sometimes. If a prompt is never solved in 8 attempts, it
+  contributes nothing. Teaching genuinely new facts (e.g. pandas 3 API changes) may still need ChatGPT answers, but only
+  ones that pass the same tests.
+- ~120 prompts per domain is small. Gains may be modest and within noise on a 25-task-per-domain test.
+- The base is already decent (52%); the headroom may be limited, especially on easy tasks.
+- Option C is untested on this GPU and may not fit or may be unstable.
+
+## 8. Decisions needed from the owner
+1. Approve the order above (headroom check first, then mini option A)?
+2. If A fails the gate, should we try D (gentler recipe) and B before C?
+3. OK to spend the GPU time (about an hour for steps 0-2) now?
+
+## 9. Not changed by this plan
+Frozen eval v1, the three-system comparison design (base, mixed, routed), the data pipeline, and the 120-per-domain
+checked pools. The question "do per-domain lenses beat one mixed adapter" is only meaningful once tuning beats the
+untuned base; this plan is what gets us there.
