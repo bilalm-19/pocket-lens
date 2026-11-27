@@ -5,7 +5,7 @@ Date: 2026-11-27. Status: proposal. Written for the project owner to read and ap
 ## 1. The problem, with evidence
 The first mixed adapter made the model worse. On the frozen test split (81 tasks, same settings as the baseline):
 
-| | base (untuned) | mixed v1 |
+| | base (untuned) | Mixed, ChatGPT answers (raw) |
 |---|---|---|
 | data-science | 9/25 | 7/25 |
 | sql | 15/25 | 12/25 |
@@ -18,7 +18,7 @@ Checks done so far (dev split, 49 tasks, used for diagnosis only):
 - **Not mainly bad answers.** The shell training answers were checked against expected output, yet shell fell the most.
   An independent solver found 120 of 134 data-science answers correct. It flagged 97 of 207 Gretel SQL answers, so those
   were removed.
-- **Cleaned data helped only a little.** Mixed v2 (cleaned data, same recipe): 20/49 on dev, vs v1 18/49 and base 25/49.
+- **Cleaned data helped only a little.** Mixed, ChatGPT answers (cleaned), same recipe: 20/49 on dev, vs 18/49 for the raw version and 25/49 for the base.
   Per domain on dev: data-science 5 (base 4), shell 6 (base 9), sql 8 (base 11).
 - **What the adapter does.** It writes terse, expert-looking one-liners with invented flag combinations, e.g.
   `find ... -maxdepth 10 -printf '%P\n' | LC_ALL=C sort` or `sed -n -E -i ... > file`. Its answers are ~40% shorter than
@@ -44,7 +44,7 @@ on dev was 2 tasks (18 to 20), which is within noise.
 **What "cleaned data" means.** The same training set after removing the examples the independent solver flagged as wrong,
 ambiguous or unanswerable: 14 data-science examples and 97 of 207 checked Gretel SQL examples (110 kept). The pools were
 then rebalanced to 120 examples per domain (108 train + 12 validation each; 324 train + 36 validation for the mixed
-set). Mixed v2 is the v1 recipe re-run on that cleaned set.
+set). The cleaned version is the raw version's recipe re-run on that cleaned set. See `docs/NAMING.md` for all adapter names.
 
 **What "terse" means, and what the adapter does.** Terse means very short and compressed. The adapter writes compact
 one-liners packed with options, instead of the plain step-by-step scripts the base writes; its answers are about 40%
@@ -98,7 +98,7 @@ attempts are matched.
 ### Step 2: mini run of option A (~30 min)
 - Keep one passing answer per prompt, train an adapter with the unchanged recipe on ~120 prompts.
 - Judge on the held-out validation prompts (12 per domain, have tests, not used for training) and on the dev split.
-- Compare against base and mixed v2.
+- Compare against base and Mixed, ChatGPT answers (cleaned).
 - **Gate:** only a clear gain counts. Dev has 49 tasks, so a difference of a couple of tasks is noise. If it clearly beats
   v2 and approaches or beats the base, scale up to all prompts. If not, try D, then B.
 
@@ -141,10 +141,10 @@ answer). Every stored solution passes its own test.
 | SQL | 62% | 57% | 78% | 9 |
 | Shell | 38% | 34% | 60% | 16 |
 
-**Step 3, mini run of option A.** 67 prompts had at least one passing attempt (31 SQL, 24 shell, 12 data-science). One
+**Step 3, mini run of option A** (adapter: "Mixed, own passing answers (mini)"). 67 prompts had at least one passing attempt (31 SQL, 24 shell, 12 data-science). One
 passing attempt per prompt (random, not shortest), 27 steps, unchanged recipe, 90 seconds of training.
 
-| Measure | Base | Mixed v1 | Mixed v2 | Mini option A |
+| Measure | Base | Mixed, ChatGPT answers (raw) | Mixed, ChatGPT answers (cleaned) | Mixed, own passing answers (mini) |
 |---|---|---|---|---|
 | Dev split overall (49 tasks) | 25 | 18 | 20 | 24 |
 | Dev: data-science / shell / sql | 4 / 9 / 11 | 5 / 4 / 8 | 5 / 6 / 8 | 6 / 8 / 9 |

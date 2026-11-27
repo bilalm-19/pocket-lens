@@ -32,16 +32,16 @@ ap.add_argument("--top-p", type=float, default=0.95)
 ap.add_argument("--workers", type=int, default=4)
 ap.add_argument("--part", default="train")
 ap.add_argument("--seed", type=int, default=0)
-ap.add_argument("--exclude-file", help="attempts file whose prompt ids are skipped (to keep a held-out set)")
+ap.add_argument("--exclude-file", nargs="*", default=[], help="attempts files whose prompt ids are skipped")
 a = ap.parse_args()
-EXCLUDE = {json.loads(l)["id"] for l in open(a.exclude_file)} if a.exclude_file else set()
+EXCLUDE = {json.loads(l)["id"] for p in a.exclude_file for l in open(p)}
 
 RUNNER = {"data-science": "python", "sql": "sql", "shell": "shell"}
 tests = [json.loads(l) for l in open("data/train_tests/tests.jsonl")]
 rng = random.Random(a.seed)
 chosen = []
 for d in RUNNER:
-    pool = [t for t in tests if t["domain"] == d and t["part"] == a.part and t["id"] not in EXCLUDE]
+    pool = [t for t in tests if t["domain"] == d and (a.part == "any" or t["part"] == a.part) and t["id"] not in EXCLUDE]
     rng.shuffle(pool)
     chosen += pool[: a.per_domain]
 
