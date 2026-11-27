@@ -1,0 +1,8 @@
+# Mixed adapter (one adapter, all domains): the base's own passing answers (repaired prompts) PLUS passing answers to
+# previously unsolved prompts that were obtained with an approach hint (hint removed from the training prompt).
+# Same recipe as every other run.
+name: mixed-hinted
+recipe: configs/train/recipe.yaml
+train_data: data/splits_rft/hinted.train.jsonl
+val_data: data/splits/mixed.val.jsonl     # only for watching loss; not used to judge the result
+output_dir: lenses/mixed-hinted/adapters

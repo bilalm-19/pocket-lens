@@ -62,6 +62,20 @@
   <b>Short version.</b> Tests and baseline were built first. Our first attempt at tuning made the model <em>worse</em> (52% to 32% on the final test). We found out why: it was copying ChatGPT's style, and many training prompts were unfair. After fixing both, the newest adapter is slightly ahead of the untuned model on the dev set (27 vs 25 of 49). That is encouraging but small, so it is not proven yet.
 </div>
 
+<h2>How to read the numbers</h2>
+<div class="card">
+  <p><b>"Passes" means the answer worked.</b> For each task the model writes an answer (a SQL query, a shell script or Python code). We run it and compare what it produced with the expected result. If they match, the task <em>passes</em>; if not, it fails. There is no partial credit and no comparison of wording. "27 of 49" means 27 tasks passed. A percentage is the same thing, for example 27 of 49 is 55%.</p>
+  <p><b>One answer per task.</b> The model is scored on its single best-guess answer (no randomness), so the same model gives the same score every time.</p>
+  <table>
+    <tr><th>Name</th><th>What it is</th><th>Used for</th></tr>
+    <tr><td>Dev (49 tasks)</td><td>The practice exam. Written by us before any training, never trained on.</td><td>Trying ideas and choosing between methods</td></tr>
+    <tr><td>Test (81 tasks)</td><td>The final exam. Same kind of tasks, kept sealed.</td><td>The numbers we will report at the end</td></tr>
+    <tr><td>Held-out prompts (76)</td><td>Extra practice prompts from our training pool that the model never trains on.</td><td>A second check on similar new prompts</td></tr>
+    <tr><td>Training prompts (230)</td><td>The prompts the model learns from.</td><td>Making training data. Not a measure of how good the model is.</td></tr>
+  </table>
+  <p><b>Why a score can rise without the model changing.</b> A prompt can fail even when the model's answer is right, if the prompt leaves out something the test needs. Example: the prompt says "Texas" but the data stores "TX", so a correct-looking query returns nothing and fails. After we added the missing facts to the training prompts, the <em>same untuned model</em> passed more of them (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%). That shows the prompts got fairer. It does not show the model got better. The model only counts as better if it scores higher on dev, test or the held-out prompts.</p>
+</div>
+
 <h2>How the work evolved</h2>
 <p class="note">Each box is a stage. The text between boxes says what we changed and why. Scores are passes out of the 49 dev tasks unless it says "test" (81 tasks, the final exam).</p>
 <div class="card">
