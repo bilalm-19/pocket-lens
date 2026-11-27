@@ -1,0 +1,6 @@
+# Mixed adapter v2: same recipe, but trained on the checked data (independent-solver check applied, 120 per domain).
+name: mixed-v2
+recipe: configs/train/recipe.yaml
+train_data: data/splits/mixed.train.jsonl
+val_data: data/splits/mixed.val.jsonl
+output_dir: lenses/mixed-v2/adapters

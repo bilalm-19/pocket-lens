@@ -19,7 +19,7 @@ from pocket_lens import dedupe  # noqa: E402
 from pocket_lens.runner import SYSTEM_PROMPTS  # noqa: E402
 
 SEED = 0
-N_PER_DOMAIN = 134  # = size of the smallest pool (shell)
+N_PER_DOMAIN = 120  # = size of the smallest checked pool (data-science after the independent check)
 VAL_FRAC = 0.10
 V = pathlib.Path("data/verified")
 OUT = pathlib.Path("data/splits")
@@ -63,6 +63,13 @@ def to_chat(ex):
 def main():
     rng = random.Random(SEED)
     pools = {"data-science": load(V / "ds-clean.jsonl"), "shell": load(V / "sh-clean.jsonl"), "sql": load(V / "sql-pool.jsonl")}
+    check = pathlib.Path("data/check/clean_ids.json")
+    if check.exists():  # independent-solver check: see scripts/apply_check.py
+        ck = json.loads(check.read_text())
+        drop, keep = set(ck["drop_ds"]), set(ck["keep_gretel"])
+        pools["data-science"] = [r for r in pools["data-science"] if r["id"] not in drop]
+        pools["sql"] = [r for r in pools["sql"] if not r["id"].startswith("sql-gretel") or r["id"] in keep]
+        print("after check:", {d: len(r) for d, r in pools.items()})
     chosen = {}
     for d, rows in pools.items():
         rows = sorted(rows, key=lambda r: r["id"])
