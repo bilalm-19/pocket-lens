@@ -81,6 +81,13 @@ def cmd_serve(a) -> int:
     if a.parallel:
         gw.cfg.parallel = a.parallel
     srv = gateway.serve(gw)
+    import signal
+
+    def _stop(*_):
+        raise KeyboardInterrupt  # lets the finally block stop llama-server; also works for background processes
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
     print(f"adapters loaded: {sorted(gw.ids) or 'none'}")
     print(f"open http://{gw.cfg.gateway_host}:{gw.cfg.gateway_port}/  (OpenAI-compatible: /v1/chat/completions)")
     try:

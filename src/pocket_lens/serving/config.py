@@ -44,6 +44,7 @@ class ServeConfig:
     request_defaults: dict = field(default_factory=dict)  # merged under every request body (client values win)
     default_system: str = ""  # used when a request has no system message
     log_file: str = ".local/serve_requests.jsonl"
+    ui_store: str = ".local/ui_store.json"  # saved chats and bookmarks (private, gitignored)
     adapters: list[Adapter] = field(default_factory=list)
 
     @property
@@ -95,5 +96,6 @@ def load_serve(path) -> ServeConfig:
         request_defaults=dict(raw.get("request_defaults") or {}),
         default_system=str(raw.get("default_system") or ""),
         log_file=str(raw.get("log_file") or ".local/serve_requests.jsonl"),
+        ui_store=str(raw.get("ui_store") or ".local/ui_store.json"),
         adapters=adapters,
     )

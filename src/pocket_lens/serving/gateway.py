@@ -10,7 +10,9 @@ from __future__ import annotations
 import collections
 import copy
 import json
+import os
 import pathlib
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -35,6 +37,67 @@ def deep_merge(base: dict, over: dict) -> dict:
     return out
 
 
+ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+DEFAULT_CATEGORIES = ["Prompts to reuse", "Good answers", "To revisit"]
+
+
+class Store:
+    """Saved chats and bookmarks in one JSON file (atomic writes). Private data: lives under .local/, never in git."""
+
+    def __init__(self, path):
+        self.path, self.lock = pathlib.Path(path), threading.Lock()
+
+    def _load(self) -> dict:
+        try:
+            data = json.loads(self.path.read_text())
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        data.setdefault("chats", {})
+        data.setdefault("bookmarks", [])
+        data.setdefault("categories", list(DEFAULT_CATEGORIES))
+        return data
+
+    def _save(self, data: dict) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data))
+        os.replace(tmp, self.path)
+
+    def overview(self) -> dict:
+        with self.lock:
+            d = self._load()
+        chats = [{"id": c["id"], "title": c.get("title", ""), "updated": c.get("updated", 0), "count": len(c.get("messages", []))}
+                 for c in d["chats"].values()]
+        return {"chats": sorted(chats, key=lambda c: -c["updated"]), "bookmarks": d["bookmarks"], "categories": d["categories"]}
+
+    def get_chat(self, cid: str) -> dict | None:
+        with self.lock:
+            return self._load()["chats"].get(cid)
+
+    def put_chat(self, cid: str, chat: dict) -> None:
+        if not ID_RE.match(cid) or not isinstance(chat.get("messages"), list):
+            raise BadRequest("invalid chat")
+        with self.lock:
+            d = self._load()
+            d["chats"][cid] = {**chat, "id": cid}
+            self._save(d)
+
+    def delete_chat(self, cid: str) -> bool:
+        with self.lock:
+            d = self._load()
+            existed = d["chats"].pop(cid, None) is not None
+            self._save(d)
+        return existed
+
+    def put_meta(self, bookmarks, categories) -> None:
+        if not isinstance(bookmarks, list) or not isinstance(categories, list) or len(bookmarks) > 5000:
+            raise BadRequest("invalid bookmarks")
+        with self.lock:
+            d = self._load()
+            d["bookmarks"], d["categories"] = bookmarks, [str(c) for c in categories]
+            self._save(d)
+
+
 class Gateway:
     def __init__(self, serve_path, router_path, root=".", llama: LlamaServer | None = None):
         self.serve_path, self.router_path, self.root = pathlib.Path(serve_path), pathlib.Path(router_path), pathlib.Path(root)
@@ -45,6 +108,24 @@ class Gateway:
         self.router = self._build_router()
         self.ids: dict[str, int] = {}
         self.refresh_ids()
+        store_path = pathlib.Path(self.cfg.ui_store)
+        self.store = Store(store_path if store_path.is_absolute() else self.root / store_path)
+
+    def slot_ctx(self) -> int:
+        """Context window one chat can use (llama-server splits the total across parallel slots)."""
+        try:
+            r = httpx.get(self.cfg.llama_url + "/props", timeout=3).json()
+            n = (r.get("default_generation_settings") or {}).get("n_ctx")
+            if n:
+                return int(n)
+        except (httpx.HTTPError, ValueError):
+            pass
+        return self.cfg.ctx // max(1, self.cfg.parallel)
+
+    def count_tokens(self, text: str) -> int:
+        r = httpx.post(self.cfg.llama_url + "/tokenize", json={"content": text}, timeout=10)
+        r.raise_for_status()
+        return len(r.json().get("tokens", []))
 
     # ---- configuration ----
     def _build_router(self) -> routing.Router:
@@ -89,6 +170,7 @@ class Gateway:
                        "window": rc.window, "routes": [{"name": r.name, "adapter": r.adapter} for r in rc.routes]},
             "llama": {"url": self.cfg.llama_url, "healthy": self.llama.healthy() if self.llama else _ping(self.cfg.llama_url),
                       "ctx": self.cfg.ctx, "parallel": self.cfg.parallel},
+            "context": {"limit": self.slot_ctx(), "total": self.cfg.ctx, "parallel": self.cfg.parallel},
         }
 
     # ---- request handling ----
@@ -166,6 +248,11 @@ def make_handler(gw: Gateway):
                 return self._json(200, gw.state())
             if path == "/api/recent":
                 return self._json(200, list(gw.recent))
+            if path == "/api/store":
+                return self._json(200, gw.store.overview())
+            if path.startswith("/api/chat/"):
+                chat = gw.store.get_chat(path.rsplit("/", 1)[1])
+                return self._json(200, chat) if chat else self._json(404, {"error": "no such chat"})
             try:  # everything else (/health, /props, /v1/models, ...) goes straight to llama-server
                 r = httpx.get(gw.cfg.llama_url + self.path, timeout=10)
                 self._send(r.status_code, r.content, r.headers.get("content-type", "application/json"))
@@ -183,11 +270,33 @@ def make_handler(gw: Gateway):
                     return self._json(200, gw.router.route(text).to_dict())
                 if path == "/api/reload":
                     return self._json(200, gw.reload())
+                if path == "/api/tokenize":
+                    return self._json(200, {"count": gw.count_tokens(str(self._read_json().get("text", "")))})
                 self._json(404, {"error": "not found"})
             except BadRequest as e:
                 self._json(400, {"error": str(e)})
             except Exception as e:  # config errors on reload etc.
                 self._json(500, {"error": f"{type(e).__name__}: {e}"})
+
+        def do_PUT(self):
+            path = self.path.split("?")[0]
+            try:
+                if path.startswith("/api/chat/"):
+                    gw.store.put_chat(path.rsplit("/", 1)[1], self._read_json())
+                    return self._json(200, {"ok": True})
+                if path == "/api/bookmarks":
+                    body = self._read_json()
+                    gw.store.put_meta(body.get("bookmarks"), body.get("categories"))
+                    return self._json(200, {"ok": True})
+                self._json(404, {"error": "not found"})
+            except BadRequest as e:
+                self._json(400, {"error": str(e)})
+
+        def do_DELETE(self):
+            path = self.path.split("?")[0]
+            if path.startswith("/api/chat/"):
+                return self._json(200, {"deleted": gw.store.delete_chat(path.rsplit("/", 1)[1])})
+            self._json(404, {"error": "not found"})
 
         def _chat(self, body: dict) -> None:
             t0 = time.perf_counter()

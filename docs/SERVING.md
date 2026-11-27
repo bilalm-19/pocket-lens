@@ -13,6 +13,21 @@ OpenAI-compatible: `POST /v1/chat/completions`. Choose the adapter with header `
 `.local/serve_requests.jsonl` (adapter, router ms, TTFT, total, tokens, tok/s). The history is sent by the client each turn (this is
 the `full` memory mode of task 007).
 
+## The UI
+- Empty chat = centred prompt box; it docks to the bottom once you send. Chats are saved on the server in `.local/ui_store.json` (private, gitignored; path
+  = `ui_store` in adapters.yaml), listed by day in the sidebar, with rename and delete. Saved items belong to their chat: deleting a chat
+  also deletes its saved items (the inline confirm says how many).
+- Star any prompt or answer: a small popup asks for a name (defaults to the first ~40 characters), a colour, a category (create new ones
+  inline) and an optional note; its enlarge button turns it into a bigger dialog that also shows the full message. The "Saved" button in
+  the header (with this chat's count) opens the chat's saved list: click an item to jump to and highlight the message; "This chat / All
+  chats" switches scope; search, kind and category filters, edit, copy, remove, "use as new chat" for prompts, and category rename/delete.
+  The UI sends the whole saved list with `PUT /api/bookmarks` (fields: chatId, msgId, role, text, name, color, category, note, ...).
+- Empty state has starter prompts (SQL / shell / pandas); adapters get a stable colour derived from their name.
+- Context window meter (under the box): tokens used by the chat (from the last reply's usage) plus the message being typed (`/tokenize`), against the
+  per-chat limit (`/props` n_ctx = total ctx / parallel slots). Turns amber at 70% and red at 90%. More in the Details panel.
+- Light/dark theme toggle; Details panel shows adapters, router settings, model status and request medians.
+- API behind it: `GET /api/store`, `GET|PUT|DELETE /api/chat/<id>`, `PUT /api/bookmarks`, `POST /api/tokenize`, `/api/route`, `/api/state`, `/api/recent`.
+
 ## Change the adapters: `configs/serve/adapters.yaml`
 - Add: append `{name, gguf, description}` (GGUF made with `convert_lora_to_gguf.py`). Remove or pause: delete it or set `enabled: false`.
 - Swap a version: change the `gguf` path. Names: lowercase letters/digits/`-`/`_`; `auto` and `base` are reserved.

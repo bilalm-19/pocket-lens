@@ -39,6 +39,8 @@ class FakeLlama(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             body = b'{"status":"ok"}'
+        elif self.path == "/props":
+            body = b'{"default_generation_settings": {"n_ctx": 4096}}'
         elif self.path == "/lora-adapters":
             body = json.dumps([{"id": 0, "path": "/tmp/lens-sql.gguf", "scale": 0.0},
                                {"id": 1, "path": "/tmp/lens-shell.gguf", "scale": 0.0}]).encode()
@@ -48,6 +50,10 @@ class FakeLlama(BaseHTTPRequestHandler):
 
     def do_POST(self):
         req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/tokenize":
+            body = json.dumps({"tokens": list(range(len(req["content"].split())))}).encode()
+            self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+            return
         FakeLlama.seen.append(req)
         if req.get("stream"):
             self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
@@ -178,6 +184,36 @@ def test_api_route_state_and_hot_reload(stack):
     (tmp / "router.yaml").write_text(yaml.safe_dump(dict(ROUTER, fallback="ghost")))
     assert httpx.post(url + "/api/reload", json={}).status_code == 500
     assert httpx.post(url + "/api/route", json={"text": "tell me a joke"}).json()["adapter"] == "shell"
+
+
+def test_context_limit_and_tokenize(stack):
+    _, url, _ = stack
+    assert httpx.get(url + "/api/state").json()["context"]["limit"] == 4096
+    assert httpx.post(url + "/api/tokenize", json={"text": "one two three"}).json()["count"] == 3
+
+
+def test_chat_store_roundtrip_and_delete_keeps_bookmarks(stack):
+    _, url, tmp = stack
+    chat = {"title": "hello", "updated": 5, "messages": [{"id": "m1", "role": "user", "content": "hi"}], "used": 12}
+    assert httpx.put(url + "/api/chat/abc123", json=chat).status_code == 200
+    ov = httpx.get(url + "/api/store").json()
+    assert ov["chats"] == [{"id": "abc123", "title": "hello", "updated": 5, "count": 1}]
+    assert ov["categories"]  # defaults are seeded
+    assert httpx.get(url + "/api/chat/abc123").json()["messages"][0]["content"] == "hi"
+    bm = {"id": "b1", "chatId": "abc123", "msgId": "m1", "role": "user", "text": "hi", "color": "red", "category": "To revisit"}
+    assert httpx.put(url + "/api/bookmarks", json={"bookmarks": [bm], "categories": ["To revisit", "Mine"]}).status_code == 200
+    assert httpx.delete(url + "/api/chat/abc123").json() == {"deleted": True}
+    ov = httpx.get(url + "/api/store").json()
+    assert ov["chats"] == [] and ov["bookmarks"] == [bm] and ov["categories"] == ["To revisit", "Mine"]
+    assert httpx.get(url + "/api/chat/abc123").status_code == 404
+    assert (tmp / ".local" / "ui_store.json").exists()
+
+
+def test_store_rejects_bad_ids_and_payloads(stack):
+    _, url, _ = stack
+    assert httpx.put(url + "/api/chat/bad%20id", json={"messages": []}).status_code == 400
+    assert httpx.put(url + "/api/chat/ok", json={"nomessages": 1}).status_code == 400
+    assert httpx.put(url + "/api/bookmarks", json={"bookmarks": "x", "categories": []}).status_code == 400
 
 
 def test_ui_is_served(stack):
