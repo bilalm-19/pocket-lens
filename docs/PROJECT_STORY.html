@@ -359,7 +359,7 @@
     <ol class="tight">
       <li><b>Hinted round: done.</b> It did not help overall (dev 25 of 49, level with untuned, and shell got worse), so we do not use hints.</li>
       <li><b>Freeze the training method:</b> the model's own passing answers on the repaired prompts, no hints (stage 8). Every system uses the same recipe.</li>
-      <li><b>Train the three separate adapters</b> (data science, SQL, shell) with the same recipe and the same total data as the combined one.</li>
+      <li><b>Three separate adapters: first look done</b> (stage 10). No evidence they beat the combined one, even with perfect routing.</li>
       <li><b>Build the router</b> that picks the adapter for each request, and measure its speed and switching delay.</li>
       <li><b>Run the final test once</b> for untuned, combined and routed, and report quality and speed honestly, even if routed does not win.</li>
       <li><b>Build the app</b> (one prompt box, shows the chosen adapter and timing).</li>
