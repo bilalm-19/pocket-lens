@@ -35,6 +35,7 @@ ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--exclude-file", nargs="*", default=[], help="attempts files whose prompt ids are skipped")
 ap.add_argument("--tests", default="data/train_tests/tests.jsonl")
 ap.add_argument("--ids-file", help="JSON list of prompt ids to use (all other prompts are skipped)")
+ap.add_argument("--domains", nargs="*", default=None, help="only these domains (default: all three)")
 a = ap.parse_args()
 EXCLUDE = {json.loads(l)["id"] for p in a.exclude_file for l in open(p)}
 ONLY = set(json.load(open(a.ids_file))) if a.ids_file else None
@@ -43,7 +44,8 @@ RUNNER = {"data-science": "python", "sql": "sql", "shell": "shell"}
 tests = [json.loads(l) for l in open(a.tests)]
 rng = random.Random(a.seed)
 chosen = []
-for d in RUNNER:
+DOMAINS = a.domains or list(RUNNER)
+for d in DOMAINS:
     pool = [t for t in tests if t["domain"] == d and (a.part == "any" or t["part"] == a.part) and t["id"] not in EXCLUDE
             and (ONLY is None or t["id"] in ONLY)]
     rng.shuffle(pool)
@@ -90,7 +92,7 @@ with open(a.out, "w") as f, cf.ThreadPoolExecutor(a.workers) as ex:
 print("\nHEADROOM (per domain)")
 print(f"{'domain':13} {'prompts':>7} {'greedy':>7} {'sampled':>8} {'best-of-%d' % a.k:>9} {'never solved':>13}")
 tot = collections.Counter()
-for d in RUNNER:
+for d in DOMAINS:
     by = collections.defaultdict(list)
     for r in rows:
         if r["domain"] == d:

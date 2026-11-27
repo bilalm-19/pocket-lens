@@ -1,0 +1,6 @@
+# Lens for data-science: the shared recipe, trained only on this domain's share of the frozen own-passing-answers set.
+name: data-science
+recipe: configs/train/recipe.yaml
+train_data: data/splits_rft/lens-data-science.train.jsonl
+val_data: data/splits/data-science.val.jsonl     # only for watching loss
+output_dir: lenses/data-science/adapters
