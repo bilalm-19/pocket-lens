@@ -226,7 +226,10 @@
   <tr><th></th><th class="n">Data science (25)</th><th class="n">SQL (25)</th><th class="n">Shell (25)</th><th class="n">General (6)</th><th class="n">Overall (81)</th></tr>
   <tr><td>Untuned model</td><td class="n">9</td><td class="n">15</td><td class="n">14</td><td class="n">4</td><td class="n"><b>42 (52%)</b></td></tr>
   <tr><td>Adapter 3 (ChatGPT's answers)</td><td class="n">7</td><td class="n">12</td><td class="n">4</td><td class="n">3</td><td class="n"><b>26 (32%)</b></td></tr>
+  <tr><td>Untuned, 8-bit version (extra baseline)</td><td class="n">10</td><td class="n">14</td><td class="n">13</td><td class="n">2</td><td class="n">39 (48%)</td></tr>
+  <tr><td>Untuned + a more explicit instruction prompt (extra baseline)</td><td class="n">12</td><td class="n">14</td><td class="n">12</td><td class="n">3</td><td class="n">41 (51%)</td></tr>
 </table>
+<p class="note">The two extra baselines were run to check that our baseline was fair. The 8-bit version scores the same within noise but is slower, and a better instruction prompt did not help overall, so the plain 4-bit model with the neutral prompt is the baseline everything is compared with.</p>
 <p class="note">Speed: untuned median 2.27 s per answer; the adapter's median was 1.66 s (it writes shorter answers). The 95% range on 42/81 is 41% to 62%.</p>
 
 <h3 style="font-size:16px;margin:18px 0 4px">Dev set (49 tasks): every system</h3>
