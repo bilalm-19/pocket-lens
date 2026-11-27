@@ -107,6 +107,15 @@
   <span class="tools"><button id="openall">Open all</button><button id="closeall">Close all</button></span>
 </div>
 
+<details class="sec" id="where" open>
+  <summary><span class="st">Where we stand</span><span class="sstat">three direct answers</span></summary>
+  <div class="body">
+    <div class="row"><b>Is the untuned model still the best?</b><span><b>On the sealed final test, yes, but only the worst adapter has been tested there</b> (26 vs 42 of 81). The four later adapters have not been run on it. On the practice set the newest adapter is 2 tasks ahead (27 vs 25 of 49), which could be luck.</span></div>
+    <div class="row"><b>Does tuning help?</b><span>Not proven. We stopped it making things worse and may have a small gain in data science. More evidence is needed.</span></div>
+    <div class="row"><b>Do separate adapters beat one combined adapter?</b><span>Not tested yet. Tuning has to work first. See <a href="#once" data-go="once">why the final test is run once</a>.</span></div>
+  </div>
+</details>
+
 <details class="sec" id="read">
   <summary><span class="st">How to read the numbers</span><span class="sstat">what "passes" and "dev" mean</span></summary>
   <div class="body">
@@ -120,6 +129,17 @@
       <tr><td>Training prompts (230)</td><td>The prompts the model learns from.</td><td>Making training data, not measuring the model</td></tr>
     </table>
     <p><b>A score can rise without the model changing.</b> A prompt can fail even when the model's answer is right, if the prompt leaves out something the test needs, for example "Texas" when the data stores "TX". After we added the missing facts to the training prompts, the <em>same untuned model</em> passed more of them (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%). That shows the prompts got fairer, not that the model got better. The model only counts as better if it scores higher on dev, test or the held-out prompts.</p>
+    <details class="sub" id="once"><summary>Why the final test is run only once</summary><div>
+      <p><b>It is not about cost.</b> A test run takes about 10 minutes. It is about keeping the final number honest.</p>
+      <p><b>The problem with peeking.</b> Every time we look at the test score and then make a choice, the choice quietly fits those particular 81 tasks. Suppose we try 10 adapters that are all equally good and keep whichever scores best on the test. Random noise alone would make the winner look a few tasks better than it really is. We would report luck as skill.</p>
+      <p><b>Why it matters more here.</b> The test is small, so noise is large (the 95% range around 42 of 81 is about 41% to 62%), and the gaps we are chasing are only a few tasks.</p>
+      <table>
+        <tr><th></th><th>Allowed</th><th>Not allowed</th></tr>
+        <tr><td>Dev (practice)</td><td>Look as often as we like and use it to choose methods</td><td>Treat it as the final answer. It is already worn from reuse.</td></tr>
+        <tr><td>Test (final)</td><td>Freeze the method first, then run each final system once, with every choice made in advance</td><td>Run it, dislike the result, tweak, run again. After that it is just a second dev set.</td></tr>
+      </table>
+      <p class="note">If we want more freedom to look, the clean fix is a second fresh test set, or more dev tasks (a new eval version, which means re-running every baseline). The held-out practice prompts already help as a middle option.</p>
+    </div></details>
   </div>
 </details>
 
