@@ -1,0 +1,21 @@
+# What the router looks for. Each route = a label + the adapter it selects + what defines it.
+#   backend: tfidf-logreg (learns from examples) | keywords (regex patterns, no training)
+# To add a route: append an entry; give it `train:` jsonl files and/or inline `examples:` (or `patterns:` for keywords).
+# `adapter` must be "base" or an enabled adapter from adapters.yaml. Route names should match the labels in your eval data.
+backend: tfidf-logreg
+fallback: base          # used when the top score is below min_confidence (open decision: base vs mixed)
+min_confidence: 0.5
+window: 1               # how many of the latest user messages the router reads
+options:
+  C: 10.0
+
+routes:
+  - name: data-science
+    adapter: data-science
+    train: [data/splits/data-science.train.jsonl]
+  - name: sql
+    adapter: sql
+    train: [data/splits/sql.train.jsonl]
+  - name: shell
+    adapter: shell
+    train: [data/splits/shell.train.jsonl]

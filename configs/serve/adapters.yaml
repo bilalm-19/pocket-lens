@@ -1,0 +1,38 @@
+# What gets served. To add / swap / remove an adapter, edit this list and run `pocket-lens serve` again
+# (or POST /api/reload on a running gateway: it restarts llama-server only if this file changed).
+llama:
+  server: ~/llama.cpp/build/bin/llama-server
+  model: ~/models/qwen3.5-4b-Q4_K_M.gguf
+  port: 8099
+  ctx: 8192            # total context; each parallel slot gets ctx / parallel
+  parallel: 1          # 1 = whole context for a single chat; raise for batch evals
+  ngl: 99
+  extra_args: ["--jinja"]
+  path_prefix: /usr/local/cuda-12.8/bin
+
+gateway:
+  host: 127.0.0.1
+  port: 8080
+
+# Merged under every request (a client's own values win). Non-thinking mode matches the evals.
+request_defaults:
+  temperature: 0.0
+  chat_template_kwargs:
+    enable_thinking: false
+default_system: "You are a coding assistant."
+
+log_file: .local/serve_requests.jsonl
+
+adapters:
+  - name: data-science
+    gguf: ~/models/lens-data-science-f16.gguf
+    description: pandas, numpy, sklearn, matplotlib
+  - name: sql
+    gguf: ~/models/lens-sql-f16.gguf
+    description: SQLite queries
+  - name: shell
+    gguf: ~/models/lens-shell-f16.gguf
+    description: bash scripts
+  - name: mixed
+    gguf: ~/models/mixed-ownpass-v2-f16.gguf
+    description: one adapter trained on all three domains (the control)

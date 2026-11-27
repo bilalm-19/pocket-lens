@@ -39,6 +39,15 @@ Ideas on the table:
 Nothing has been built for any of these yet. Task 007 (router, switching cost, session memory, single final test run) is specified in
 `tasks/007-router-and-routed-eval.md` and is still needed for any path.
 
+## Update (later same day): plumbing built, studies not started
+Owner chose to build the router, gateway and UI first, pluggable, then run studies later. Done (see `docs/SERVING.md`, `results/PHASE_7_plumbing.md`):
+`src/pocket_lens/serving/` (config, routing, llama, gateway, `ui/index.html`), `configs/serve/{adapters,router}.yaml`, CLI `serve` / `route` / `router-eval`,
+`tests/test_serving.py` (11 pass). Router (TF-IDF + logreg) 114/120 on eval prompts read-only, ~2 ms; per-request lora switching verified live;
+switch cost ~+0.13 s at 2.6K tokens (rough). Adapters/routes change via the two yaml files. The gateway may still be running in WSL (ports 8080/8099;
+started with `.local/start_serve.sh`, which kills nothing); stop it before training (GPU is shared).
+Still open: contexts/scaling study spec (planned as a new task, 2-context pilot first, capacity-matched combined control, programmatic scoring);
+task 007 remainder (session-memory modes, routed eval on the sealed test split with the final method only); 008 shortcut + Continue. Not committed to git yet.
+
 ## Honest caveats to carry
 - Dev (49) and held-out sets are small; dev is worn from reuse. Every tuned adapter is below untuned on dev shell tasks (7, 5, 5 vs 9).
 - Reviews were done by AI reviewers; I spot-checked ~a dozen changes.

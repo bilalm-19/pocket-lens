@@ -7,6 +7,10 @@ dependencies = ["pyyaml", "httpx"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+router = ["scikit-learn"]
+
+[tool.setuptools.package-data]
+pocket_lens = ["serving/ui/*.html"]
 
 [project.scripts]
 pocket-lens = "pocket_lens.cli:main"

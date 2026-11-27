@@ -1,4 +1,4 @@
-"""pocket-lens command line: eval, validate, hash."""
+"""pocket-lens command line: eval, validate, hash, serve, route, router-eval."""
 from __future__ import annotations
 
 import argparse
@@ -59,6 +59,90 @@ def cmd_hash(a) -> int:
     return 0
 
 
+def cmd_serve(a) -> int:
+    from .serving import gateway
+    from .serving.config import load_serve
+    from .serving.llama import LlamaServer
+
+    cfg = load_serve(a.config)
+    if a.parallel:
+        cfg.parallel = a.parallel
+    llama = None
+    if not a.attach:
+        missing = cfg.missing_files()
+        if missing:
+            print("missing files:\n  " + "\n  ".join(missing), file=sys.stderr)
+            return 1
+        llama = LlamaServer(cfg)
+        print("starting llama-server:", " ".join(cfg.launch_command()))
+        llama.start()
+        llama.wait_ready()
+    gw = gateway.Gateway(a.config, a.router, llama=llama)
+    if a.parallel:
+        gw.cfg.parallel = a.parallel
+    srv = gateway.serve(gw)
+    print(f"adapters loaded: {sorted(gw.ids) or 'none'}")
+    print(f"open http://{gw.cfg.gateway_host}:{gw.cfg.gateway_port}/  (OpenAI-compatible: /v1/chat/completions)")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+        if llama:
+            llama.stop()
+    return 0
+
+
+def cmd_route(a) -> int:
+    from .serving import routing
+
+    router = routing.Router.from_config(routing.load_router(a.router), ".")
+    d = router.route(a.text)
+    print(d.to_dict())
+    return 0
+
+
+def cmd_router_eval(a) -> int:
+    import json
+
+    from .serving import routing
+
+    router = routing.Router.from_config(routing.load_router(a.router), ".")
+    known = set(router.adapter_of)
+    sets: dict[str, list[tuple[str, str]]] = {}
+    items = []
+    for f in a.val or []:
+        for line in pathlib.Path(f).read_text().splitlines():
+            if line.strip():
+                o = json.loads(line)
+                if o.get("domain") in known:
+                    items.append((routing.routing_text(o["messages"]), o["domain"]))
+    if items:
+        sets["held-out training-split prompts (val)"] = items
+    if a.tasks:
+        t = [(x.prompt, x.domain) for x in load_tasks(a.tasks, split="all") if x.domain in known]
+        sets[f"eval prompts ({a.tasks}, read-only)"] = t
+    lines = [f"# Router evaluation ({router.cfg.backend})\n"]
+    for name, items in sets.items():
+        r = routing.evaluate(router, items)
+        lines.append(f"## {name}: n={r['n']}, accuracy {r['accuracy']:.1%}, router {r['ms_median']:.2f} ms median / {r['ms_p95']:.2f} ms p95\n")
+        lines.append("true \\ predicted | " + " | ".join(r["labels"]))
+        lines.append("--- | " + " | ".join("---" for _ in r["labels"]))
+        for t_ in r["labels"]:
+            lines.append(f"{t_} | " + " | ".join(str(r["confusion"][t_][p]) for p in r["labels"]))
+        lines.append("\nmin confidence | coverage | accuracy on covered\n--- | --- | ---")
+        for th, v in r["by_threshold"].items():
+            acc = "n/a" if v["accuracy"] is None else f"{v['accuracy']:.1%}"
+            lines.append(f"{th} | {v['coverage']:.1%} | {acc}")
+        lines.append("")
+    text = "\n".join(lines)
+    print(text)
+    if a.out:
+        pathlib.Path(a.out).write_text(text)
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="pocket-lens")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -99,6 +183,25 @@ def main(argv=None) -> int:
     g.add_argument("dst")
     g.add_argument("--report", required=True)
     g.set_defaults(fn=cmd_ingest)
+
+    sv = sub.add_parser("serve", help="start llama-server + the gateway (router, adapter switching, web UI)")
+    sv.add_argument("--config", default="configs/serve/adapters.yaml")
+    sv.add_argument("--router", default="configs/serve/router.yaml")
+    sv.add_argument("--attach", action="store_true", help="use an llama-server that is already running (not started here)")
+    sv.add_argument("--parallel", type=int, help="override llama.parallel (slots)")
+    sv.set_defaults(fn=cmd_serve)
+
+    rt = sub.add_parser("route", help="show which adapter the router would pick for a prompt")
+    rt.add_argument("text")
+    rt.add_argument("--router", default="configs/serve/router.yaml")
+    rt.set_defaults(fn=cmd_route)
+
+    re_ = sub.add_parser("router-eval", help="router accuracy, confusion, confidence trade-off and latency")
+    re_.add_argument("--router", default="configs/serve/router.yaml")
+    re_.add_argument("--val", nargs="*", help="held-out jsonl files with a `domain` field")
+    re_.add_argument("--tasks", help="eval tasks dir; prompts are used read-only as a router test")
+    re_.add_argument("--out")
+    re_.set_defaults(fn=cmd_router_eval)
 
     a = p.parse_args(argv)
     return a.fn(a)

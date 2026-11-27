@@ -400,9 +400,9 @@
       <li><b>Hinted round: done.</b> It did not help overall (dev 25 of 49, level with untuned, and shell got worse), so we do not use hints.</li>
       <li><b>Freeze the training method:</b> the model's own passing answers on the repaired prompts, no hints (stage 8). Every system uses the same recipe.</li>
       <li><b>Three separate adapters: first look done</b> (stage 10). No evidence they beat the combined one, even with perfect routing.</li>
-      <li><b>Build the router</b> that picks the adapter for each request, and measure its speed and switching delay.</li>
+      <li><b>Router: built and working.</b> It picks the adapter in about 2 ms and was right on 114 of 120 practice prompts (95%; read-only look, not a scored run). Switching adapters per request works on the GPU; re-reading a 2,600-word history after a switch cost about 0.13 s (one rough measurement). Adapters and routes are set in two small config files (<code>docs/SERVING.md</code>), so they are easy to add or change.</li>
       <li><b>Run the final test once</b> for untuned, combined and routed, and report quality and speed honestly, even if routed does not win.</li>
-      <li><b>Build the app</b> (one prompt box, shows the chosen adapter and timing).</li>
+      <li><b>App: first version works</b> (browser page at localhost:8080: prompt box, adapter picker, shows the chosen adapter, confidence and timing). Still to do: desktop shortcut and editor integration.</li>
     </ol>
     <p class="note">Details: <code>results/PHASE_5.md</code>, <code>docs/TRAINING_FIX_PLAN.md</code>, adapter names in <code>docs/NAMING.md</code>.</p>
   </div>
