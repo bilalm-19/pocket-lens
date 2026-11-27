@@ -1,0 +1,14 @@
+# Reinforcement learning on pass/fail (GRPO). The reward is whether the answer passes its test; no reference text.
+# LoRA settings come from the shared recipe so the adapter has the same shape as every other run.
+name: mixed-rl
+recipe: configs/train/recipe.yaml
+attempt_files: [data/attempts/base-all.jsonl]   # used only to pick learnable prompts (some attempts pass, some fail)
+output_dir: lenses/mixed-rl/adapters
+grpo:
+  num_generations: 8        # answers written per prompt
+  prompts_per_step: 4       # prompts per optimisation step (so 32 graded answers per step)
+  learning_rate: 1.0e-5
+  temperature: 0.8
+  max_completion_length: 512
+  beta: 0.0                 # no KL penalty (saves memory)
+  epochs: 3

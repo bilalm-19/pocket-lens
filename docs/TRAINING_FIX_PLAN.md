@@ -174,6 +174,14 @@ ahead on dev (23 vs 25). All of these differences are within noise at this sampl
 own-passing data (67 to 123 examples) did not move the dev score. Ceiling of this method: it can only sharpen what the
 base already solves some of the time, and for data-science that is little (20 of 27 prompts never solved).
 
+### Option C pilot (reinforcement learning), standard route: too slow here
+84 learnable prompts (some of 8 attempts pass, some fail: 19 data-science, 27 SQL, 38 shell). A 3-step pilot of GRPO
+(Unsloth + TRL, no vLLM, 8 answers per prompt, 4 prompts per step) measured: step 1 took 3.6 minutes, step 2 about 12.5
+minutes, and the GPU sat at 7.8 of 8 GB. One pass over the 84 prompts (21 steps) would take hours and risks running out of
+memory, so this route is not practical as built. Stopped after step 2; nothing was saved. Alternatives: preference training
+(B) on the existing pass/fail attempts, a custom loop that generates with llama.cpp and updates in PyTorch, or vLLM in a
+separate environment (needs approval and may not support this model/GPU).
+
 ## 9. Not changed by this plan
 Frozen eval v1, the three-system comparison design (base, mixed, routed), the data pipeline, and the 120-per-domain
 checked pools. The question "do per-domain lenses beat one mixed adapter" is only meaningful once tuning beats the
