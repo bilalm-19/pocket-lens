@@ -97,14 +97,15 @@
   <a class="stage good" data-go="s8" href="#s8"><span class="n">8</span><b>Repair unfair prompts</b><em>dev 27/49 · first above untuned</em></a><span class="arr">&rarr;</span>
   <a class="stage mid" data-go="s9" href="#s9"><span class="n">9</span><b>Hinted round</b><em>dev 25/49 · no gain · shell worse</em></a><span class="arr">&rarr;</span>
   <a class="stage mid" data-go="s10" href="#s10"><span class="n">10</span><b>Three separate adapters (first look)</b><em>dev 23/49 · no better than combined</em></a><span class="arr">&rarr;</span>
-  <a class="stage" data-go="s11" href="#s11"><span class="n">11</span><b>Research: where do separate adapters win?</b><em>best fit: a private database schema</em></a><span class="arr">&rarr;</span>
+  <a class="stage" data-go="s11" href="#s11"><span class="n">11</span><b>Research: where do separate adapters win?</b><em>far-apart tasks, lots of data</em></a><span class="arr">&rarr;</span>
+  <a class="stage" data-go="s12" href="#s12"><span class="n">12</span><b>New plan: notes vs coding</b><em>public data found · designing the eval</em></a><span class="arr">&rarr;</span>
   <a class="stage next" data-go="next" href="#next"><span class="n">next</span><b>Freeze, 3 adapters, router, final test</b><em>not started</em></a>
 </div>
 <p class="legend"><i style="background:var(--good)"></i>ahead of untuned<i style="background:var(--mid)"></i>level<i style="background:var(--bad)"></i>worse<i style="background:var(--accent)"></i>in progress / not started</p>
 
 <div class="strip" id="strip">
   <span class="lab">Jump to:</span>
-  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a><a class="chip-nav" data-go="s10" href="#s10">10</a><a class="chip-nav" data-go="s11" href="#s11">11</a>
+  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a><a class="chip-nav" data-go="s10" href="#s10">10</a><a class="chip-nav" data-go="s11" href="#s11">11</a><a class="chip-nav" data-go="s12" href="#s12">12</a>
   <a class="chip-nav" data-go="read" href="#read">How to read numbers</a><a class="chip-nav" data-go="results" href="#results">Results</a><a class="chip-nav" data-go="concerns" href="#concerns">Concerns</a><a class="chip-nav" data-go="next" href="#next">Next</a>
   <span class="tools"><button id="openall">Open all</button><button id="closeall">Close all</button></span>
 </div>
@@ -288,6 +289,28 @@
       <li><b>Best fit for us:</b> one adapter per private database schema (graded by running the SQL), then per-company convention adapters. Test it against a retrieval baseline and a combined-adapter baseline, and vary the number of databases.</li>
       <li><b>Not found anywhere:</b> a test that trains many per-schema adapters and compares them with one combined adapter. That is a gap this project could fill.</li>
     </ul>
+  </div>
+</details>
+
+<details class="sec" id="s12">
+  <summary><span class="sn">12</span><span class="st">New plan: note-taking adapter vs coding adapter</span><span class="sstat">public datasets found; eval being designed</span><span class="tag run">in design</span></summary>
+  <div class="body">
+    <div class="row"><b>Why</b><span>Our earlier three domains were all "write a script", so one adapter handled them. Note-taking and writing are far from coding, and with more data per area the comparison is fairer. The goal is to observe the benefit of multiple adapters.</span></div>
+    <div class="row"><b>Four setups</b><span>(1) untuned, (2) one combined adapter, (3) two separate adapters with perfect routing, (4) two separate adapters with a real router. Plus a prompt-only arm for each skill, so an adapter must beat a good instruction prompt, not just the bare model.</span></div>
+    <div class="row"><b>What counts as benefit</b><span>Quality at 500, 2,000 and 5,000 training examples; interference (is the combined adapter worse in either area); the add-a-skill test (a separate adapter cannot disturb the others); and cost (speed, memory, training time).</span></div>
+    <div class="row"><b>My guess</b><span>Quality probably ties (about 60%), with a small chance separate adapters edge ahead at the largest size. The add-a-skill benefit is near-certain, but it is about modularity, not scores.</span></div>
+    <details class="sub"><summary>Public data we can use (licences read on the dataset pages; a second agent report: docs/RESEARCH_DATASETS.md)</summary><div>
+      <table>
+        <tr><th>Area</th><th>Dataset</th><th>Licence</th><th>Note</th></tr>
+        <tr><td>Notes</td><td>smoltalk: smol-summarize (101k), smol-rewrite (56k), smol-constraints (36k)</td><td>Apache 2.0</td><td>Synthetic. Summarising, rewriting, following format constraints.</td></tr>
+        <tr><td>Notes</td><td>CoEdIT (70.8k)</td><td>Apache 2.0</td><td>Grammar, tone, simplification. Source of the text not stated, so check.</td></tr>
+        <tr><td>Notes</td><td>Dolly-15k (human-written)</td><td>CC BY-SA 3.0</td><td>Share-alike: derived data may need the same licence.</td></tr>
+        <tr><td>Coding</td><td>OpenCodeInstruct (about 5M rows, each with unit tests)</td><td>CC BY 4.0</td><td>Keep only rows whose tests all pass.</td></tr>
+        <tr><td>Coding</td><td>Self-OSS-Instruct exec-filtered (50.7k), Gretel SQL (100k), NL2SH-ALFA bash (41k)</td><td>ODC-By, Apache, MIT</td><td>Execution-validated or checkable.</td></tr>
+      </table>
+      <p class="note">Public data for notes is thin: nothing usable for action items, decisions, messy-note cleanup, bullets to paragraphs or flashcards. We would generate roughly 1,500 to 2,500 examples ourselves for the 5,000 size. Several popular sets are non-commercial (DialogSum, No Robots, a pandas dataset) and are off the table. Some sets that say MIT or Apache were generated with OpenAI models and carry OpenAI's usage policy.</p>
+    </div></details>
+    <div class="row"><b>Next</b><span>Design a note-taking eval graded by code (planted facts, format constraints, required note structure), review it for fairness, then freeze it before any training.</span></div>
   </div>
 </details>
 
