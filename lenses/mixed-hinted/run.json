@@ -1,0 +1,62 @@
+{
+  "name": "mixed-hinted",
+  "config": {
+    "name": "mixed-hinted",
+    "recipe": "configs/train/recipe.yaml",
+    "train_data": "data/splits_rft/hinted.train.jsonl",
+    "val_data": "data/splits/mixed.val.jsonl",
+    "output_dir": "lenses/mixed-hinted/adapters"
+  },
+  "recipe": {
+    "base_model": "Qwen/Qwen3.5-4B",
+    "load_in_4bit": true,
+    "max_length": 1024,
+    "seed": 0,
+    "enable_thinking": false,
+    "lora": {
+      "r": 16,
+      "alpha": 16,
+      "dropout": 0.0,
+      "bias": "none",
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "train": {
+      "epochs": 3,
+      "per_device_batch_size": 2,
+      "gradient_accumulation_steps": 4,
+      "learning_rate": 0.0002,
+      "lr_scheduler": "linear",
+      "warmup_ratio": 0.05,
+      "weight_decay": 0.0,
+      "optim": "adamw_8bit",
+      "logging_steps": 5
+    }
+  },
+  "recipe_sha": "bd4ad580d21b55c8",
+  "train_data_sha": "800039d0067185c0",
+  "val_data_sha": "07020286978dc9d8",
+  "train_examples": 201,
+  "val_examples": 36,
+  "steps": 78,
+  "train_loss": 0.15643633720584404,
+  "eval_loss": 0.5676032304763794,
+  "eval_loss_by_epoch": [
+    0.4123476445674896,
+    0.48345810174942017,
+    0.5676032304763794,
+    0.5676032304763794
+  ],
+  "train_seconds": 289.5,
+  "peak_vram_gib": 3.95,
+  "versions": {
+    "torch": "2.11.0+cu128"
+  }
+}

@@ -36,6 +36,15 @@ Dev outputs are in `.local/dev_runs/` (not committed).
 | Base | 1 | 24 | 16 |
 | Mixed, own passing answers, repaired prompts | 6 | 24 | 15 |
 
+## Hinted round (64 prompts the base never solved on the repaired set)
+Plain-language approach hints (written from verified solutions, no code) were added to the prompt for sampling only. With a
+hint, 39 of 64 prompts got a passing attempt (ds 18/33, shell 16/24, sql 5/7). Data-science passes were not near-copies
+(0 of 87); shell 10 of 49 and SQL 24 of 35 passing attempts were near-copies (similarity >= 0.8) and dropped. 36 answers
+kept (18 ds, 15 shell, 3 sql), hint removed from the training prompt, added to the 166 own-answer examples (202 total,
+78 steps). Result: dev 25/49 (ds 7, general 2, shell 5, sql 11), held-out ds 7/18, sql 24/29, shell 13/29.
+Not better than the 166-example adapter (dev 27; held-out 6/24/15) and shell is below untuned (dev 5 vs 9). Hints are not
+adopted. Frozen method candidate: the base's own passing answers on repaired prompts, no hints (166 examples).
+
 ## What was checked along the way
 - Not the GGUF conversion: the raw adapter scored 16/49 on dev run directly in PyTorch vs 18/49 through llama.cpp.
 - Not mainly wrong answers: shell answers were verified against expected output yet shell fell most; an independent solver

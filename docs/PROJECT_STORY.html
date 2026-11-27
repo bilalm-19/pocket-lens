@@ -82,7 +82,7 @@
 <p class="sub">One small local model (Qwen3.5-4B) plus small add-on "adapters" for data science, SQL and shell. The question: do separate adapters beat one adapter trained on everything? Updated 27 Nov 2026.</p>
 
 <div class="callout">
-  <b>Short version.</b> We built a fixed test first. Our first attempt at tuning made the model <em>worse</em> (52% to 32% on the final test). We found why: it copied ChatGPT's style, and many training prompts were unfair. After fixing both, the newest adapter is slightly ahead of the untuned model on the practice set (27 vs 25 of 49). Encouraging but small, so not proven. A hinted-training round is running now.
+  <b>Short version.</b> We built a fixed test first. Our first attempt at tuning made the model <em>worse</em> (52% to 32% on the final test). We found why: it copied ChatGPT's style, and many training prompts were unfair. After fixing both, the newest adapter is slightly ahead of the untuned model on the practice set (27 vs 25 of 49). Encouraging but small, so not proven. A hinted-training round then did not help, so the plan is to freeze the simpler method next.
 </div>
 
 <h2>The map: click a stage to jump to it</h2>
@@ -95,7 +95,7 @@
   <a class="stage bad" data-go="s6" href="#s6"><span class="n">6</span><b>Remove wrong answers</b><em>dev 20/49 · still worse</em></a><span class="arr">&rarr;</span>
   <a class="stage mid" data-go="s7" href="#s7"><span class="n">7</span><b>Train on its own passing answers</b><em>dev 24 and 23/49 · level · RL dead end</em></a><span class="arr">&rarr;</span>
   <a class="stage good" data-go="s8" href="#s8"><span class="n">8</span><b>Repair unfair prompts</b><em>dev 27/49 · first above untuned</em></a><span class="arr">&rarr;</span>
-  <a class="stage run" data-go="s9" href="#s9"><span class="n">9</span><b>Hinted round</b><em>running now</em></a><span class="arr">&rarr;</span>
+  <a class="stage mid" data-go="s9" href="#s9"><span class="n">9</span><b>Hinted round</b><em>dev 25/49 · no gain · shell worse</em></a><span class="arr">&rarr;</span>
   <a class="stage next" data-go="next" href="#next"><span class="n">next</span><b>Freeze, 3 adapters, router, final test</b><em>not started</em></a>
 </div>
 <p class="legend"><i style="background:var(--good)"></i>ahead of untuned<i style="background:var(--mid)"></i>level<i style="background:var(--bad)"></i>worse<i style="background:var(--accent)"></i>in progress / not started</p>
@@ -241,12 +241,14 @@
 </details>
 
 <details class="sec" id="s9">
-  <summary><span class="sn">9</span><span class="st">Hinted round: help with prompts it still cannot solve</span><span class="sstat">64 prompts with no correct attempt</span><span class="tag run">running now</span></summary>
+  <summary><span class="sn">9</span><span class="st">Hinted round: help with prompts it still cannot solve</span><span class="sstat">dev 25/49 · no gain, shell got worse</span><span class="tag mid">did not help</span></summary>
   <div class="body">
     <div class="row"><b>Why</b><span>After the repair, 64 training prompts still have no correct attempt (33 data science, 24 shell, 7 SQL), so there is nothing to learn from them.</span></div>
     <div class="row"><b>What</b><span>A reviewer wrote a plain-language hint for each one (the approach, no code). The model writes 8 attempts with the hint and we test each one. We keep passing answers that are not copies, and train on the <em>original prompt with the hint removed</em>, so the answer is in the model's own words.</span></div>
     <div class="row"><b>Earlier trial</b><span>On 30 prompts: plain-language hints solved many without copying (data science 5 of 10, shell 8 of 10). Hints that contained code were mostly copied, so we do not use them.</span></div>
-    <div class="row"><b>Result</b><span>Pending. This section will be filled in when the run finishes.</span></div>
+    <div class="row"><b>Hints worked</b><span>With a hint, 39 of the 64 unsolved prompts got at least one passing attempt (data science 18 of 33, shell 16 of 24, SQL 5 of 7). Data-science answers were not copies (0 of 87 passes), and were about twice as long as the stored solution. We kept 36 answers (18 data science, 15 shell, 3 SQL) and dropped 34 passing attempts that were near-copies.</span></div>
+    <div class="row"><b>But no gain</b><span>Retrained on the earlier 166 answers plus these 36. Dev: <b>25 of 49</b>, level with untuned and below the previous adapter (27). Data science held (7 vs 8), SQL 11, but <b>shell fell to 5 of 15</b> (untuned 9). On the held-out prompts data science rose a little (7 of 18 vs 6) and shell dropped (13 vs 15).</span></div>
+    <div class="row"><b>Reading</b><span>Not enough to say hints hurt (the sets are small), but there is no sign they help, and the shell drop is a warning. The hinted shell answers were the hard ones, and learning them may not carry over. We are not adopting hints.</span></div>
   </div>
 </details>
 
@@ -271,6 +273,7 @@
       <div class="bar"><span>7a. Own passing answers (67)</span><div class="track"><div class="fill" style="width:49%;background:var(--mid)"></div><div class="bl" style="left:51%"></div></div><b>24</b></div>
       <div class="bar"><span>7b. Own passing answers (123)</span><div class="track"><div class="fill" style="width:47%;background:var(--mid)"></div><div class="bl" style="left:51%"></div></div><b>23</b></div>
       <div class="bar"><span>8. Own answers, repaired prompts (166)</span><div class="track"><div class="fill" style="width:55%;background:var(--good)"></div><div class="bl" style="left:51%"></div></div><b>27</b></div>
+      <div class="bar"><span>9. Same + hinted answers (202)</span><div class="track"><div class="fill" style="width:51%;background:var(--mid)"></div><div class="bl" style="left:51%"></div></div><b>25</b></div>
     </div>
     <p class="note">Black line = untuned. Only the drop to 18 is a clear signal; the steps from 23 to 27 are within noise.</p>
     <details class="sub"><summary>Dev by area</summary><div>
@@ -282,6 +285,7 @@
         <tr><td>7a. Own passing answers (67)</td><td class="n">24</td><td class="n">6</td><td class="n">1</td><td class="n">8</td><td class="n">9</td></tr>
         <tr><td>7b. Own passing answers (123)</td><td class="n">23</td><td class="n">6</td><td class="n">1</td><td class="n">7</td><td class="n">9</td></tr>
         <tr><td><b>8. Own answers, repaired prompts (166)</b></td><td class="n"><b>27</b></td><td class="n"><b>8</b></td><td class="n">2</td><td class="n">7</td><td class="n">10</td></tr>
+        <tr><td>9. Same + hinted answers (202)</td><td class="n">25</td><td class="n">7</td><td class="n">2</td><td class="n">5</td><td class="n">11</td></tr>
       </table>
     </div></details>
 
@@ -290,6 +294,7 @@
       <tr><th></th><th class="n">Data science (18)</th><th class="n">SQL (29)</th><th class="n">Shell (29)</th></tr>
       <tr><td>Untuned</td><td class="n">1</td><td class="n">24</td><td class="n">16</td></tr>
       <tr><td>8. Own answers, repaired prompts</td><td class="n"><b>6</b></td><td class="n">24</td><td class="n">15</td></tr>
+      <tr><td>9. Same + hinted answers</td><td class="n">7</td><td class="n">24</td><td class="n">13</td></tr>
     </table>
 
     <details class="sub"><summary>What the checks found</summary><div>
@@ -313,7 +318,7 @@
       <li><b>Dev has been used a lot to pick the next experiment,</b> so it is no longer a clean check and likely flatters the newer adapters.</li>
       <li><b>Only the worst adapter has a test result.</b> The newer ones have not been run on the final test.</li>
       <li><b>Data science is still weak.</b> 32 of 54 data-science training prompts are never solved, and only 21 data-science examples went into the latest adapter. 48 of the original 120 data-science prompts had no fixed answer to test against and are not used.</li>
-      <li><b>Own-answer training only sharpens what the model can already sometimes do.</b> It cannot teach brand-new things. The hint step is meant to cover that, and it is untried at scale and could copy.</li>
+      <li><b>Own-answer training only sharpens what the model can already sometimes do.</b> It cannot teach brand-new things. The hint step was meant to cover that: it solved many unsolved prompts without copying, but did not improve the adapter overall (stage 9).</li>
       <li><b>Much of the checking was done by AI reviewers.</b> They found real problems but were not human-verified. About a dozen of their changes were spot-checked. The test review came back 130 of 130 fair, cleaner than expected, and the reviewers read the references rather than running them.</li>
       <li><b>Training prompts are now more explicit than real users are.</b> Real requests are vaguer ("avg salary per dept"), so gains on repaired prompts may not carry over fully.</li>
       <li><b>The main question is untested.</b> We do not yet know whether separate adapters beat one combined adapter, or what the router and the switching delay cost. A guess: they tie at this size.</li>
@@ -322,11 +327,11 @@
 </details>
 
 <details class="sec" id="next" open>
-  <summary><span class="st">Next steps</span><span class="sstat">after the hinted round finishes</span></summary>
+  <summary><span class="st">Next steps</span><span class="sstat">freeze the method, then the real comparison</span></summary>
   <div class="body">
     <ol class="tight">
-      <li><b>Read the hinted-round result</b> against the untuned model on dev and the held-out prompts. Add it to this page.</li>
-      <li><b>Freeze the training method</b> (whichever of the above works best) so every system uses the same recipe.</li>
+      <li><b>Hinted round: done.</b> It did not help overall (dev 25 of 49, level with untuned, and shell got worse), so we do not use hints.</li>
+      <li><b>Freeze the training method:</b> the model's own passing answers on the repaired prompts, no hints (stage 8). Every system uses the same recipe.</li>
       <li><b>Train the three separate adapters</b> (data science, SQL, shell) with the same recipe and the same total data as the combined one.</li>
       <li><b>Build the router</b> that picks the adapter for each request, and measure its speed and switching delay.</li>
       <li><b>Run the final test once</b> for untuned, combined and routed, and report quality and speed honestly, even if routed does not win.</li>
