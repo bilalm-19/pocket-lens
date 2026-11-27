@@ -96,13 +96,14 @@
   <a class="stage mid" data-go="s7" href="#s7"><span class="n">7</span><b>Train on its own passing answers</b><em>dev 24 and 23/49 · level · RL dead end</em></a><span class="arr">&rarr;</span>
   <a class="stage good" data-go="s8" href="#s8"><span class="n">8</span><b>Repair unfair prompts</b><em>dev 27/49 · first above untuned</em></a><span class="arr">&rarr;</span>
   <a class="stage mid" data-go="s9" href="#s9"><span class="n">9</span><b>Hinted round</b><em>dev 25/49 · no gain · shell worse</em></a><span class="arr">&rarr;</span>
+  <a class="stage mid" data-go="s10" href="#s10"><span class="n">10</span><b>Three separate adapters (first look)</b><em>dev 23/49 · no better than combined</em></a><span class="arr">&rarr;</span>
   <a class="stage next" data-go="next" href="#next"><span class="n">next</span><b>Freeze, 3 adapters, router, final test</b><em>not started</em></a>
 </div>
 <p class="legend"><i style="background:var(--good)"></i>ahead of untuned<i style="background:var(--mid)"></i>level<i style="background:var(--bad)"></i>worse<i style="background:var(--accent)"></i>in progress / not started</p>
 
 <div class="strip" id="strip">
   <span class="lab">Jump to:</span>
-  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a>
+  <a class="chip-nav" data-go="s1" href="#s1">1</a><a class="chip-nav" data-go="s2" href="#s2">2</a><a class="chip-nav" data-go="s3" href="#s3">3</a><a class="chip-nav" data-go="s4" href="#s4">4</a><a class="chip-nav" data-go="s5" href="#s5">5</a><a class="chip-nav" data-go="s6" href="#s6">6</a><a class="chip-nav" data-go="s7" href="#s7">7</a><a class="chip-nav" data-go="s8" href="#s8">8</a><a class="chip-nav" data-go="s9" href="#s9">9</a><a class="chip-nav" data-go="s10" href="#s10">10</a>
   <a class="chip-nav" data-go="read" href="#read">How to read numbers</a><a class="chip-nav" data-go="results" href="#results">Results</a><a class="chip-nav" data-go="concerns" href="#concerns">Concerns</a><a class="chip-nav" data-go="next" href="#next">Next</a>
   <span class="tools"><button id="openall">Open all</button><button id="closeall">Close all</button></span>
 </div>
@@ -112,7 +113,7 @@
   <div class="body">
     <div class="row"><b>Is the untuned model still the best?</b><span><b>On the sealed final test, yes, but only the worst adapter has been tested there</b> (26 vs 42 of 81). The four later adapters have not been run on it. On the practice set the newest adapter is 2 tasks ahead (27 vs 25 of 49), which could be luck.</span></div>
     <div class="row"><b>Does tuning help?</b><span>Not proven. We stopped it making things worse and may have a small gain in data science. More evidence is needed.</span></div>
-    <div class="row"><b>Do separate adapters beat one combined adapter?</b><span>Not tested yet. Tuning has to work first. See <a href="#once" data-go="once">why the final test is run once</a>.</span></div>
+    <div class="row"><b>Do separate adapters beat one combined adapter?</b><span>A first look says no: with perfect routing, on the practice set only, three separate adapters scored 23 of 49 against 27 for the combined adapter (stage 10). The real test, with a router and the sealed final exam, comes next. See <a href="#once" data-go="once">why the final test is run once</a>.</span></div>
   </div>
 </details>
 
@@ -252,6 +253,28 @@
   </div>
 </details>
 
+<details class="sec" id="s10">
+  <summary><span class="sn">10</span><span class="st">Three separate adapters: a first look</span><span class="sstat">dev 23/49 vs 27 for the combined adapter</span><span class="tag mid">no better than combined</span></summary>
+  <div class="body">
+    <div class="row"><b>What</b><span>We froze the method (the model's own passing answers to the repaired prompts, no hints) and trained one adapter per domain on the <em>same 166 examples</em> split by domain: 21 data science, 81 SQL, 64 shell. Same settings as the combined adapter, so the total data and training are equal.</span></div>
+    <div class="row"><b>How scored</b><span>A first look with "perfect routing": every task goes to its own domain's adapter. There is no router yet, so this is the best case for separate adapters. Only the practice set and held-out prompts were used, not the final test.</span></div>
+    <table>
+      <tr><th>Practice set (49)</th><th class="n">Overall</th><th class="n">Data science (15)</th><th class="n">General (4)</th><th class="n">Shell (15)</th><th class="n">SQL (15)</th></tr>
+      <tr><td>Untuned</td><td class="n">25</td><td class="n">4</td><td class="n">1</td><td class="n">9</td><td class="n">11</td></tr>
+      <tr><td>One combined adapter</td><td class="n"><b>27</b></td><td class="n">8</td><td class="n">2</td><td class="n">7</td><td class="n">10</td></tr>
+      <tr><td>Three separate adapters</td><td class="n">23</td><td class="n">8</td><td class="n">1</td><td class="n">5</td><td class="n">9</td></tr>
+    </table>
+    <table>
+      <tr><th>Held-out prompts (76)</th><th class="n">Data science (18)</th><th class="n">SQL (29)</th><th class="n">Shell (29)</th><th class="n">Total</th></tr>
+      <tr><td>Untuned</td><td class="n">1</td><td class="n">24</td><td class="n">16</td><td class="n">41</td></tr>
+      <tr><td>One combined adapter</td><td class="n">6</td><td class="n">24</td><td class="n">15</td><td class="n">45</td></tr>
+      <tr><td>Three separate adapters</td><td class="n">3</td><td class="n">23</td><td class="n">18</td><td class="n">44</td></tr>
+    </table>
+    <div class="row"><b>Reading</b><span>Even with perfect routing, separate adapters did not beat the combined one (23 vs 27 on the practice set, 44 vs 45 on held-out). Everything is within noise, so this means "no evidence they help", not "they are worse". The data-science adapter had only 21 examples, so it is weak. Shell is odd: the separate adapter is best on held-out (18) but low on the practice set (5 vs 9 untuned).</span></div>
+    <div class="row"><b>Still to come</b><span>The real routed system adds router mistakes and a delay when switching adapters, so it can only do worse than this. That, and the single final test run, come next.</span></div>
+  </div>
+</details>
+
 <details class="sec" id="results">
   <summary><span class="st">All the results</span><span class="sstat">final test, dev, held-out, and what the checks found</span></summary>
   <div class="body">
@@ -274,6 +297,7 @@
       <div class="bar"><span>7b. Own passing answers (123)</span><div class="track"><div class="fill" style="width:47%;background:var(--mid)"></div><div class="bl" style="left:51%"></div></div><b>23</b></div>
       <div class="bar"><span>8. Own answers, repaired prompts (166)</span><div class="track"><div class="fill" style="width:55%;background:var(--good)"></div><div class="bl" style="left:51%"></div></div><b>27</b></div>
       <div class="bar"><span>9. Same + hinted answers (202)</span><div class="track"><div class="fill" style="width:51%;background:var(--mid)"></div><div class="bl" style="left:51%"></div></div><b>25</b></div>
+      <div class="bar"><span>10. Three adapters, each on its own domain</span><div class="track"><div class="fill" style="width:47%;background:var(--mid)"></div><div class="bl" style="left:51%"></div></div><b>23</b></div>
     </div>
     <p class="note">Black line = untuned. Only the drop to 18 is a clear signal; the steps from 23 to 27 are within noise.</p>
     <details class="sub"><summary>Dev by area</summary><div>
@@ -286,6 +310,7 @@
         <tr><td>7b. Own passing answers (123)</td><td class="n">23</td><td class="n">6</td><td class="n">1</td><td class="n">7</td><td class="n">9</td></tr>
         <tr><td><b>8. Own answers, repaired prompts (166)</b></td><td class="n"><b>27</b></td><td class="n"><b>8</b></td><td class="n">2</td><td class="n">7</td><td class="n">10</td></tr>
         <tr><td>9. Same + hinted answers (202)</td><td class="n">25</td><td class="n">7</td><td class="n">2</td><td class="n">5</td><td class="n">11</td></tr>
+        <tr><td>10. Three adapters, own domain each</td><td class="n">23</td><td class="n">8</td><td class="n">1</td><td class="n">5</td><td class="n">9</td></tr>
       </table>
     </div></details>
 
@@ -295,6 +320,7 @@
       <tr><td>Untuned</td><td class="n">1</td><td class="n">24</td><td class="n">16</td></tr>
       <tr><td>8. Own answers, repaired prompts</td><td class="n"><b>6</b></td><td class="n">24</td><td class="n">15</td></tr>
       <tr><td>9. Same + hinted answers</td><td class="n">7</td><td class="n">24</td><td class="n">13</td></tr>
+      <tr><td>10. Three adapters, own domain each</td><td class="n">3</td><td class="n">23</td><td class="n">18</td></tr>
     </table>
 
     <details class="sub"><summary>What the checks found</summary><div>
@@ -315,13 +341,14 @@
     <ul class="tight">
       <li><b>The sets are small.</b> Test has 25 tasks per area (81 in all) and dev has 49, so a real gain of a few points cannot be told from luck. The held-out sets are 18 to 29 prompts.</li>
       <li><b>The latest gain is only 2 tasks on dev</b> (27 vs 25), mostly data science. SQL and shell are flat. It could be noise.</li>
+      <li><b>Every tuned adapter scores below untuned on the practice shell tasks</b> (combined 7, hinted 5, separate 5, untuned 9 of 15), while on held-out shell prompts they are about level or better. Our practice shell tasks are written in a different style from the training prompts, so tuning may not carry over to them. It could also just be noise on 15 tasks.</li>
       <li><b>Dev has been used a lot to pick the next experiment,</b> so it is no longer a clean check and likely flatters the newer adapters.</li>
       <li><b>Only the worst adapter has a test result.</b> The newer ones have not been run on the final test.</li>
       <li><b>Data science is still weak.</b> 32 of 54 data-science training prompts are never solved, and only 21 data-science examples went into the latest adapter. 48 of the original 120 data-science prompts had no fixed answer to test against and are not used.</li>
       <li><b>Own-answer training only sharpens what the model can already sometimes do.</b> It cannot teach brand-new things. The hint step was meant to cover that: it solved many unsolved prompts without copying, but did not improve the adapter overall (stage 9).</li>
       <li><b>Much of the checking was done by AI reviewers.</b> They found real problems but were not human-verified. About a dozen of their changes were spot-checked. The test review came back 130 of 130 fair, cleaner than expected, and the reviewers read the references rather than running them.</li>
       <li><b>Training prompts are now more explicit than real users are.</b> Real requests are vaguer ("avg salary per dept"), so gains on repaired prompts may not carry over fully.</li>
-      <li><b>The main question is untested.</b> We do not yet know whether separate adapters beat one combined adapter, or what the router and the switching delay cost. A guess: they tie at this size.</li>
+      <li><b>The main question is only half-tested.</b> With perfect routing on the practice set, separate adapters did not beat the combined one. We still do not know what a real router's mistakes and the switching delay cost, or how it looks on the sealed final test. The data-science adapter had only 21 examples.</li>
     </ul>
   </div>
 </details>

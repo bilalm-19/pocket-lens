@@ -1,6 +1,6 @@
 # 006: Per-domain lenses (data-science, sql, shell)
 
-**Status:** in progress
+**Status:** done (first look recorded in `results/PHASE_6.md`; oracle-routed dev 23/49 vs mixed 27/49, no evidence lenses help)
 **Phase:** 6
 
 ## Goal
