@@ -1,0 +1,25 @@
+# THE fixed training recipe. Reused unchanged by the mixed adapter (task 005) and every per-domain lens (task 006).
+# Only the data file differs between runs. Do not tune this per run: that would make the comparison unfair.
+base_model: Qwen/Qwen3.5-4B
+load_in_4bit: true          # QLoRA (NF4); serving uses the GGUF of the same bf16 base
+max_length: 1024            # tokens per example (prompt + answer); longer examples are dropped and counted
+seed: 0
+enable_thinking: false      # non-thinking, same as the eval and serving
+
+lora:
+  r: 16
+  alpha: 16
+  dropout: 0.0
+  bias: none
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+train:
+  epochs: 3                 # budget is "same examples x epochs": mixed = 363 x 3; lenses = 3 x (121 x 3), identical total
+  per_device_batch_size: 2
+  gradient_accumulation_steps: 4   # effective batch 8
+  learning_rate: 2.0e-4
+  lr_scheduler: linear
+  warmup_ratio: 0.05
+  weight_decay: 0.0
+  optim: adamw_8bit
+  logging_steps: 5

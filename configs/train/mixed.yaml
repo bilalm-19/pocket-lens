@@ -1,0 +1,6 @@
+# Mixed adapter: ONE LoRA trained on all three domains together (the control for the routed system).
+name: mixed
+recipe: configs/train/recipe.yaml
+train_data: data/splits/mixed.train.jsonl
+val_data: data/splits/mixed.val.jsonl
+output_dir: lenses/mixed/adapters
