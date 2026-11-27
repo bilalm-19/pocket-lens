@@ -76,6 +76,31 @@
   <p><b>Why a score can rise without the model changing.</b> A prompt can fail even when the model's answer is right, if the prompt leaves out something the test needs. Example: the prompt says "Texas" but the data stores "TX", so a correct-looking query returns nothing and fails. After we added the missing facts to the training prompts, the <em>same untuned model</em> passed more of them (SQL 62% to 81%, shell 38% to 50%, data science 12% to 17%). That shows the prompts got fairer. It does not show the model got better. The model only counts as better if it scores higher on dev, test or the held-out prompts.</p>
 </div>
 
+<h2>What the dev and test sets are</h2>
+<div class="card">
+  <p><b>130 tasks, written once and frozen.</b> We wrote them before any training, by a different author from the training data, and locked them so nobody (including us) can quietly change them. Each task is a small, real request like the ones this assistant would get.</p>
+  <p><b>What one task looks like.</b> This is a real one (shell task <code>sh-004</code>, shortened):</p>
+  <table>
+    <tr><th style="width:130px">Part</th><th>Example</th></tr>
+    <tr><td>The prompt the model sees</td><td>"access.log is combined log format. Only GET requests. Print the 3 most requested GET paths as <code>count path</code>, one per line, count descending, ties broken by path ascending."</td></tr>
+    <tr><td>The test data</td><td>A small <code>access.log</code> with 20 lines (GET, POST, DELETE requests to a few paths). The model never sees it; its script runs on it.</td></tr>
+    <tr><td>The expected result</td><td><code>4 /static/logo.png</code>, <code>3 /api/orders</code>, <code>3 /api/users</code></td></tr>
+    <tr><td>How it is graded</td><td>We run the model's script on the log and compare what it prints with the expected result. Match: pass. Anything else: fail. The way it is written does not matter.</td></tr>
+  </table>
+  <p>Every task also has a reference answer that must pass and a deliberately broken answer that must fail, which proves the test can tell right from wrong. SQL tasks compare the rows a query returns. Python tasks check the value of a named variable.</p>
+  <p><b>Split into practice and final exam.</b></p>
+  <table>
+    <tr><th>Area</th><th class="n">Dev (practice)</th><th class="n">Test (final)</th><th class="n">Total</th></tr>
+    <tr><td>Data science</td><td class="n">15</td><td class="n">25</td><td class="n">40</td></tr>
+    <tr><td>SQL</td><td class="n">15</td><td class="n">25</td><td class="n">40</td></tr>
+    <tr><td>Shell</td><td class="n">15</td><td class="n">25</td><td class="n">40</td></tr>
+    <tr><td>General coding</td><td class="n">4</td><td class="n">6</td><td class="n">10</td></tr>
+    <tr><td><b>All</b></td><td class="n"><b>49</b></td><td class="n"><b>81</b></td><td class="n"><b>130</b></td></tr>
+  </table>
+  <p><b>The dev score</b> is how many of the 49 dev tasks the model passes. We look at it freely while trying ideas, like a practice exam. <b>The test score</b> is how many of the 81 test tasks it passes. We keep it sealed and run it once at the end, like the real exam, so the final number is not flattered by choices we made while watching the score.</p>
+  <p class="note">Why so few tasks: each one was written carefully, checked by an independent reviewer and has its own reference and broken answer, which takes time. The cost of a small set is that a gap of a few tasks can be luck. Dev has been looked at many times, so by now it is a little less trustworthy than the sealed test.</p>
+</div>
+
 <h2>How the work evolved</h2>
 <p class="note">Each box is a stage. The text between boxes says what we changed and why. Scores are passes out of the 49 dev tasks unless it says "test" (81 tasks, the final exam).</p>
 <div class="card">
